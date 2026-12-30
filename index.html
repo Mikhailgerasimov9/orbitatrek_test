@@ -1,23 +1,29 @@
 <!doctype html>
-<html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orbita · Hello World</title>
-<style>
-  body { margin:0; min-height:100svh; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 100%,#193156,transparent 70%),#080d19; color:white; font:16px system-ui; text-align:center }
-  h1 { font-size:clamp(2rem,10vw,7rem); letter-spacing:-.06em; margin:.25em 0 }
-  p { color:#98e9d4; font-family:monospace }
-</style>
-<main>
-  <svg width="100" height="76" viewBox="-50 -38 100 76" aria-hidden="true">
-    <circle r="27" fill="#98e9d4"/>
-    <ellipse rx="49" ry="11" transform="rotate(-24)" fill="none" stroke="#829afc" stroke-width="3"/>
-  </svg>
-  <h1 lang="en">Hello, World!</h1>
-  <p>Страница загружена</p>
-</main>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Орбита — личный планер</title>
+<meta name="description" content="Планируй неделю, следи за привычками, состоянием и целями.">
+<meta name="theme-color" content="#f5f5ff"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="touch.png">
+<link rel="stylesheet" href="style.css"><link rel="preload" as="image" href="star.webp">
+</head><body>
+<div class="shell">
+<header id="head"></header>
+<section class="hero"><div id="intro"></div><div class="art"><img src="star.webp" alt=""></div></section>
+<main id="app"></main><footer><span>Орбита</span><button onclick="settings()">Данные в этом браузере</button></footer>
+</div>
+<dialog id="dialog"></dialog><div role="status" id="toast"></div>
 <script>
-  if (location.host) document.querySelector('p').textContent = location.origin;
+let english=false
+try {english=localStorage.getItem('orbita.lang')==='en'} catch {}
+if(english){
+ document.documentElement.lang='en'
+ document.title='Orbita — personal planner'
+ document.querySelector('footer span').textContent='Orbita'
+ document.querySelector('footer button').textContent='Data on this device'
+ document.querySelector('meta[name=description]').content='Plan your week, track habits, energy and goals.'
+}
+const script=document.createElement('script')
+script.src=english?'en.js':'app.js'
+document.body.appendChild(script)
 </script>
-</html>
-
+</body></html>
