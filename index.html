@@ -4,7 +4,7 @@
 <title>Орбита — личный планер</title>
 <meta name="description" content="Планируй неделю, следи за привычками, состоянием и целями.">
 <meta name="theme-color" content="#f5f5ff"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="touch.png">
-<link rel="stylesheet" href="style.css"><link rel="preload" as="image" href="star.webp">
+<link rel="stylesheet" href="style.css?v=17"><link rel="preload" as="image" href="star.webp">
 </head><body>
 <div class="shell">
 <header id="head"></header>
@@ -12,6 +12,7 @@
 <main id="app"></main><footer><span>Орбита</span><button onclick="settings()">Данные в этом браузере</button></footer>
 </div>
 <dialog id="dialog"></dialog><div role="status" id="toast"></div>
+<script src="events.js"></script>
 <script>
 let english=false
 try {english=localStorage.getItem('orbita.lang')==='en'} catch {}
@@ -23,7 +24,7 @@ if(english){
  document.querySelector('meta[name=description]').content='Plan your week, track habits, energy and goals.'
 }
 const script=document.createElement('script')
-script.src=english?'en.js':'app.js'
+script.src=english?'en.js?v=17':'app.js?v=17'
 document.body.appendChild(script)
 </script>
 </body></html>

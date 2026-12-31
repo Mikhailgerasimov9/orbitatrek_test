@@ -923,3 +923,19 @@ body[data-tab=activity] aside .choice+.choice{margin-top:8px}
 .homeHabitCompact .monthPlanet{width:93%}
 .homeHabitCompact .planetGlint{font-size:clamp(11px,3.8cqi,16px)}
 .homeHabitCompact .planetOrbit i{width:6px;height:6px;left:calc(50% - 3px);top:calc(50% - 3px)}
+
+/* Events */
+.eventPreview{display:flex;width:100%;margin-top:16px;gap:14px;align-items:center;text-align:left;justify-content:flex-start;font-size:1rem}
+.eventPreview img{width:72px;height:64px;object-fit:cover;object-position:100% center;border-radius:16px}
+.eventPreview time{display:block;color:var(--muted);font-size:.875rem;margin-top:3px}
+body[data-tab="events"] main{container-type:inline-size}
+.invitation{background:#012d22 url(ski.webp) center/cover;color:#fffbef;border-radius:clamp(20px,3cqw,38px);aspect-ratio:2;padding:6cqw;letter-spacing:-.03em}
+.invitation time{display:inline-block;border:1px solid #ffffff70;border-radius:40px;padding:.55em 1em;font-size:clamp(12px,1.55cqw,20px)}
+.invitation p{color:inherit;font-size:2.55cqw;margin:4cqw 0 1cqw}
+.invitation h2{color:inherit;font:500 6.7cqw/.98 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.055em;margin:0;max-width:42cqw}
+.invitation div{font:italic 2.4cqw Georgia,serif;color:#e6dfff;margin-top:3cqw}
+@container(max-width:600px){
+ .invitation{aspect-ratio:1.6;background-position:65% center;background-image:linear-gradient(90deg,#01291ff5,#01291f99 46%,transparent 65%),url(ski.webp);padding:6cqw 5cqw}
+ .invitation p,.invitation div{font-size:3.65cqw}
+ .invitation h2{font-size:8cqw;max-width:53cqw}
+}

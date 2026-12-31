@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id), modal=$('dialog'), el=$('app'), key='orbita.v1'
 const seq=n=>Array.from({length:n},(_,i)=>i), html=v=>String(v??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),id=()=>crypto.randomUUID()
 const icons={
+ events:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
  walk:'M2 12h5l3-9 4 18 3-9h5',
  prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M12 4v16M4 12h16',close:'M5 5l14 14M5 19 19 5',check:'m4 12 5 5L20 6',
  gear:'M10 2h4l.7 2.4 2 .9 2.3-1.1 2.6 3.6-1.7 2 .1 2.5 2 1.6-1.6 4.1-2.7-.5-2 1.7-.3 2.8H9l-.5-2.7-2.2-1.7-2.7.5L2 14l2-1.6.1-2.6-1.7-2L5 4.2l2.4 1 1.9-.8Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
@@ -21,7 +22,7 @@ const pad=n=>String(n).padStart(2,'0'),iso=d=>[d.getFullYear(),pad(d.getMonth()+
 const moveMonth=(s,n)=>{let d=D(month(s)+'-01');d.setMonth(d.getMonth()+n);return iso(d)},cap=s=>s.charAt(0).toUpperCase()+s.slice(1),fmt=(s,opt={day:'numeric',month:'long'})=>D(s).toLocaleDateString('ru',opt),md=s=>cap(fmt(s,{month:'long'})),range=s=>{let a=mon(s),b=add(a,6);return (month(a)===month(b)?D(a).getDate():fmt(a))+' — '+fmt(b)+(year(b)!==year(today())&&year(a)===year(b)?' '+year(b):'')},weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const areas=['Работа','Семья','Здоровье','Развитие','Финансы','Отдых','Друзья','Хобби'],colors=['#d6dbfa','#e9ddeb','#d5e5e3','#e0e6f4','#e3dfd8','#e6e2fc','#cedcec','#dcd8e9']
 const habits=['Спорт','Чтение','Рисование','Фильмы','Сериалы','Аниме','Игры','Новые места','Прогулка','Сон 8 часов']
-const nav=['Планер','Привычки','Ресурс','Баланс','Цели','Проекты'],navicons=['plan','habits','compass','balance','goals','projects'],periods=['Неделя','Месяц','Год']
+const nav=['Планер','Привычки','Ресурс','Баланс','Цели','Проекты','События'],navicons=['plan','habits','compass','balance','goals','projects','events'],periods=['Неделя','Месяц','Год']
 const defaultAreaHabits=()=>areas.map((name,area)=>({name,area,areaStarter:true,stock:null,id:id(),icon:['plan','family','gym','book','money','moon','friends','spark'][area],marks:{}}))
 function initial(base=today()){
  let tasks=['Обсудить планы с командой','Сходить на тренировку','Ужин с семьёй','Почитать перед сном','Прогулка в парке','Наметить цели на месяц','Встреча с друзьями','Нарисовать открытку','Вечер кино','Разобрать почту'].map((name,i)=>({name,id:id(),date:add(base,[0,0,0,0,1,1,2,3,4,-1][i]),area:[0,2,1,3,2,3,6,7,5,0][i],done:i===0||i===9,demo:true,kind:0}))
@@ -49,7 +50,7 @@ function chooseDate(){show('Перейти к дате',`<label>Дата<input t
 const segments=(names,current,act)=>`<div class="segments">${arr(names,(t,i)=>btn(t,act(i),i===current?'active':'',`aria-pressed="${i===current}"`))}</div>`
 const linkTitle=(txt,n)=>btn(txt+ic('next',19),`go(${n})`,'linkTitle')
 
-const pages=['','habits','resource','balance','goals','projects' ]
+const pages=['','habits','resource','balance','goals','projects','events']
 function clearRetiredActivityRoute(){if(location.hash==='#activity'||location.hash.startsWith('#steps='))history.replaceState({orbita:true},'',location.pathname+location.search)}
 function pageIndex(){return Math.max(0,pages.indexOf(location.hash.slice(1)))}
 const routeUrl=n=>location.pathname+location.search+(n?'#'+pages[n]:'')
@@ -176,10 +177,10 @@ window.addEventListener('touchend',e=>{
 
 function render(){
  let p=tab===0?period:tab===2?0:tab===4?2:1
- let title=[['Моя неделя','Мой месяц','Мой год'][period],'Привычки','Мой ресурс','Колесо баланса','Цели и ценности','Проекты'][tab]
+ let title=[['Моя неделя','Мой месяц','Мой год'][period],'Привычки','Мой ресурс','Колесо баланса','Цели и ценности','Проекты','События'][tab]
  $('head').innerHTML=`<div class="brandGroup">${tab&&homeView?ib('prev','go(0)','Вернуться в планер','toPlanner'):''}<button class="logo" onclick="go(0)"><svg viewBox="0 0 56 48" width="50" height="44" aria-hidden="true"><g transform="rotate(-22 28 24)"><path d="M28 0 Q29 23 49 24 Q29 25 28 48 Q27 25 7 24 Q27 23 28 0"/><ellipse cx="28" cy="24" rx="28" ry="8" fill="none" stroke="black" stroke-width="2.8"/></g></svg>Орбита</button></div><nav>${arr(nav,(t,i)=>allowed(i)||tab===i?btn(ic(navicon(i))+t,`go(${i})`,i===tab?'here':''):'')}</nav><div class="tools">${ib('gear','settings()','Настройки')+btn(ic('plus')+'<span>Добавить</span>','quick()','primary','aria-label="Добавить"')}</div>`
- $('intro').innerHTML=`<h1 class="${title.length>12?'long':''}">${title}</h1>${tab===5?`<div class="dates">${btn(ic('plus')+'Новый проект','project()','pill')}</div>`:`<div class="dates">${ib('prev','shift(-1)','Предыдущий период')+btn([range(day),md(day)+' '+year(day),year(day)+' год'][p],'chooseDate()','date')+ib('next','shift(1)','Вперёд')+btn('Сегодня','setDay(today())','pill')}</div>`}`
- el.innerHTML=[planner,habitPage,resource,balance,goals,projects][tab]()
+ $('intro').innerHTML=`<h1 class="${title.length>12?'long':''}">${title}</h1>${tab===6?'':tab===5?`<div class="dates">${btn(ic('plus')+'Новый проект','project()','pill')}</div>`:`<div class="dates">${ib('prev','shift(-1)','Предыдущий период')+btn([range(day),md(day)+' '+year(day),year(day)+' год'][p],'chooseDate()','date')+ib('next','shift(1)','Вперёд')+btn('Сегодня','setDay(today())','pill')}</div>`}`
+ el.innerHTML=[planner,habitPage,resource,balance,goals,projects,eventCard][tab]()
  if(tab===3)bindWheel()
  bindDial()
  document.body.dataset.tab=pages[tab]
@@ -776,12 +777,12 @@ if(!db.habitAreaDefaultsV1){
  if(db.habits.length===8&&stockSet.every(k=>db.habits.some(h=>h.stock===k&&!h.personal&&!Object.keys(h.marks||{}).length)))db.habits=defaultAreaHabits()
  db.habitAreaDefaultsV1=true;save()
 }
-const widgets={plans:'Планы',mood:'Моё состояние',compass:'Мой ресурс',habits:'Привычки',progress:'Прогресс и фокусы',goals:'Цели и ценности',balance:'Колесо баланса',projects:'Проекты',notes:'Заметки',report:'Статистика'}
+const widgets={plans:'Планы',mood:'Моё состояние',compass:'Мой ресурс',habits:'Привычки',progress:'Прогресс и фокусы',goals:'Цели и ценности',balance:'Колесо баланса',projects:'Проекты',notes:'Заметки',report:'Статистика',events:'События'}
 const order=()=>[...new Set([...(db.order||[]),...Object.keys(widgets)])].filter(k=>Object.hasOwn(widgets,k))
 const visible=k=>!(db.hidden||[]).includes(k)
 const resting=(s=day)=>db.weeks[mon(s)]?.mode===2
 function allowed(i){
- return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects')][i]
+ return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects'),visible('events')][i]
 }
 function quick(){
  const acts=['task()','task(null,1)','editHabit()','project()','go(4)','checkin()']
@@ -826,6 +827,7 @@ function homePage(plans,notes,ts,focus,dtitle){
   plans:()=>rest?`<details class="card past"><summary>Мои планы на неделю</summary>${plans}</details>`:plans,notes:()=>notes,mood:moodCard,habits:habitCard,goals:goalShortcut,
   progress:()=>`<section class="card progressCard">${weekMeter(p)}${period===0?focus:period===1?section(dtitle,0,ts.filter(t=>!t.kind))+(!resting()?section('Фокусы недели',1,ts.filter(t=>t.kind===1)):''):''}</section>`,
   compass:()=>dialCard(true),
+  events:()=> `<section class="card">${linkTitle(nav[6],6)}${eventCard(true)}</section>`,
   projects:()=>`<section class="card">${linkTitle('Проекты',5)}${db.projects.length?arr(db.projects.slice(0,3),v=>`<p>${html(v.name)}</p>`):btn('Создать проект','project()','plain')}</section>`,
   balance:()=>`<section class="card lilac">${linkTitle('Колесо баланса',3)}<div class="mini">${wheel(true)}<div>${wheelSummary()}</div></div></section>`,
   report:()=>statsCard()
