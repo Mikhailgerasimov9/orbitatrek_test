@@ -5,6 +5,11 @@
 <meta name="description" content="Планируй неделю, следи за привычками, состоянием и целями.">
 <meta name="theme-color" content="#f5f5ff"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="touch.png">
 <link rel="stylesheet" href="style.css?v=19"><link rel="preload" as="image" href="star.webp">
+<style>
+/* Keep rapid taps separate while allowing scroll and pinch zoom.
+   More specific drag controls retain touch-action: none. */
+* { touch-action: manipulation; }
+</style>
 </head><body>
 <div class="shell">
 <header id="head"></header>
