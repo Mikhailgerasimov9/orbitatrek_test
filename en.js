@@ -921,6 +921,7 @@ function resource(){
  <section class="card reflect"><h2>Weekly review</h2><p>${range(day)}</p>${summaryStats(collect(0,day))}
  ${btn(w.review?'View results':'Review week',w.review?'weekResult(day)':'reflection()','primary wide')}
  ${w.review?btn('Edit answers','reflection()','plain'):''}
+ ${guide.stats(mon(day)>mon(today())?today():day)}
  ${arr([0,1,2],i=>w['q'+i]?`<p>${html(w['q'+i])}</p>`:'')}</section>
  ${resting()?relaxCard():`<section class="card">${section('Weekly priorities',1,db.tasks.filter(t=>t.kind===1&&matches(t,day)))}</section>`}</aside></div>`
 }
@@ -959,19 +960,19 @@ function answer(b,k,j,multi){
  }
  const next=$('nextReview')
  if(k==='energy')next.disabled=!draft.energy
+ if(k==='plus'||k==='minus')guide.refresh(k)
 }
 const memo=(k,label)=>`<label>${label}<textarea maxlength="1500" oninput="draft.${k}=this.value">${html(draft[k])}</textarea></label>`
-const own=k=>`<details ${draft[k]?'open':''}><summary>My own answer</summary>${memo(k,'')}</details>`
 function reviewStep(i){
  step=i
  const rest=resting(reviewDay)
  const pages=[
- answers('energy','How much energy do I have right now?',false,['Almost none','Full of energy'])+
+ guide.feedback()+answers('energy','How much energy do I have right now?',false,['Almost none','Full of energy'])+
  answers('feel','How do I feel?')+answers('after','How did the week leave me feeling?'),
- '<p>You can select several options.</p>'+answers('plus','What gave me energy?',true)+own('extraPlus')+
- answers('minus','What drained my energy?',true)+own('extraMinus')+
  answers('pace','What was my pace this week?')+`<p>Weekly mode · ${modes[db.weeks[reviewDay]?.mode||0]}</p>`+
- answers('actual','Which modes actually shaped my week?',true),
+ answers('actual','Which modes actually shaped my week?',true)+
+ '<p>You can select several options.</p>'+answers('plus','What gave me energy?',true)+guide.extra('plus')+
+ answers('minus','What drained my energy?',true)+guide.extra('minus'),
  (rest?'':memo('wins','What went well this week?'))+
  (rest?'':answers('outcome','What went as planned?'))+
  answers('satisfaction','How satisfied am I with my week?',false,['Not at all','Very'])+
@@ -985,6 +986,7 @@ function reviewStep(i){
 function finishReview(){
  if(!draft.energy)return reviewStep(0)
  const w=db.weeks[reviewDay]??={}
+ guide.finalize()
  w.review={...draft,date:draft.date||(today()<add(reviewDay,6)?today():add(reviewDay,6)),planned:draft.planned??w.mode??0}
  save();render();weekResult(reviewDay)
 }
@@ -1016,7 +1018,6 @@ function direction(c){
  const fresh=has('want',3)||has('want',5)
  const low=depleted||r.energy<=5||strain&&quiet||has('minus',0)&&has('want',0)
  const mode=depleted&&(strain||r.energy<=2)?2:low||resting(c.a)&&r.energy<7?3:r.energy>=7&&fresh&&!strain&&!quiet?1:0
- const d=c.minus[0]?.v,g=c.plus[0]?.v
  let note=mode===2?'There is no need to catch up right now. Leave a little space in the week with nothing to fill it.':
  depleted?'Your energy is low. Make room for yourself first.':
  !resting(c.a)&&r.progress>=7&&(r.energy<=5||strain)?'You made progress, but that pace may be demanding. Try leaving one evening free.':
@@ -1031,57 +1032,25 @@ function direction(c){
  !resting(c.a)&&r.progress&&r.progress<=4&&has('want',2)?'You want to finish something. Choose one small result you can see within a day.':
  r.satisfaction>=8?'You enjoyed the week. What would you like to repeat while there is room on your calendar?':
  'Try keeping your usual pace and notice what leaves you with energy in the evening.'
- const support=refuel[gains.indexOf(g)],relief=ease[drains.indexOf(d)]
- const wish=[ease[0],refuel[7],'Pick one unfinished task in the morning and start with ten minutes',refuel[6],refuel[2],refuel[6]][r.want?.[0]]
- const ideas=mode===2||resting(c.a)?[]:[...new Set([mode===1?refuel[6]:relief,mode===3?refuel[0]:wish,support,relief,wish,r.change?.trim()?.slice(0,150)].filter(Boolean))]
- return {mode,note,ideas,g,d}
+ return {mode,note,ideas:guide.recommend(c,mode)}
 }
-function weekResult(s,idx=0){
- const c=collect(0,s),r=c.reviews[0]
+function weekResult(s){
+ const {c,tip,next}=guide.start(s),r=c.reviews[0]
  if(!r)return reflection(s)
- const {mode,note,ideas,g,d}=direction(c),next=add(c.a,7)
- const idea=ideas[idx],planned=db.weeks[next]?.mode
+ const {mode,note}=tip,planned=db.weeks[next]?.mode
  const stats=[[r.energy,'Energy'],[r.satisfaction,'Week rating'],[!resting(s)&&r.progress,'Progress']].filter(x=>x[0])
  show('Weekly review',`<small>${range(c.a)}</small>
  <div class="summaryStats reviewScores" style="grid-template-columns:repeat(${stats.length},1fr)">${arr(stats,([v,k])=>`<div><b>${v}/10</b><small>${k}</small></div>`)}</div>
  <section class="dream guidance"><small>${range(next)}</small><h2>${modes[mode]}</h2><p>${note}</p>
- ${mode===2?'<p>You could sleep in or listen to music you love.</p>':g?`<small>What supported you · ${html(g)}</small>`:''}</section>
- ${idea&&planned!==2?`<section class="idea"><div class="row"><small>Idea for next week</small>${ideas.length>1?btn('Another idea',`weekResult('${c.a}',${(idx+1)%ideas.length})`,'plain'):''}</div><h3>${html(idea)}</h3>
- ${d&&idea===ease[drains.indexOf(d)]?`<p>Drains · ${html(d)}</p>`:''}
- ${btn(ic('plus')+'Add to plan',`planNext('${c.a}',${idx})`,'pill')}</section>`:''}
+ </section>
+ ${guide.panel()}
+ ${guide.stats(c.a)}
  ${planned!=null?`<p>Already selected · ${modes[planned]}</p>`:''}
  <details><summary>What gave and drained energy</summary>${arr([c.plus,c.minus],(list,j)=>`<h3>${j?'Drains':'Sources'}</h3><p>${list.map(x=>html(x.v)).join(' · ')||'No entries'}</p>`)}</details>
  <div class="row">${btn('Edit answers',`reflection('${c.a}')`,'plain')}${btn('Statistics and PDF',`report(0,'${c.a}')`,'plain')}</div>
- <div class="flowBtns">${btn('Choose a mode for next week',`planNext('${c.a}')`,'primary')}</div>`)
+ <div class="flowBtns">${btn('Review next week’s plan','guide.plan()','primary')}</div>`)
 }
-let nextMode,nextDate,nextFocus
-function planNext(s,index=null){
- const c=collect(0,s),tip=c.reviews.length?direction(c):null
- nextDate=add(mon(s),7);nextMode=db.weeks[nextDate]?.mode??tip?.mode??0;nextFocus=[]
- if(index!=null){
- const text=tip?.ideas[index],existing=db.tasks.filter(t=>!t.demo&&t.kind===1&&mon(t.date)===nextDate)
- if(existing.length>=3)return toast('Three focus items already planned')
- if(existing.some(t=>t.name===text))return toast('Already in your plan')
- if(text){
- const area=[5,2,1,6,0,3,7,5][refuel.indexOf(text)]??[2,0,3,0,5,6,1,5][ease.indexOf(text)]??0
- nextFocus.push({name:text,area})
- }
- }
- nextForm()
-}
-function nextForm(){
- const existing=db.tasks.filter(t=>!t.demo&&t.kind===1&&mon(t.date)===nextDate)
- const n=existing.length+nextFocus.length
- show('Plan for '+range(nextDate),`<h3>Weekly mode</h3><div class="pick">${arr(modes,(m,i)=>btn(m,`nextMode=${i};nextForm()`,nextMode===i?'selected':''))}</div><p>${descs[nextMode]}</p>
- ${nextMode===2?'<div class="dream">Make time for sleep, a walk or a favourite movie. Goals can wait.</div>':`<h3>Weekly priorities · ${n} / 3</h3>${arr(existing,t=>`<p>${html(t.name)}</p>`)}
- ${arr(nextFocus,(x,i)=>`<div class="row"><textarea class="focusDraft" rows="3" aria-label="Weekly focus" maxlength="150" oninput="nextFocus[${i}].name=this.value">${html(x.name)}</textarea>${ib('close',`nextFocus.splice(${i},1);nextForm()`,'Delete')}</div><select aria-label="Area" onchange="nextFocus[${i}].area=+this.value">${options(areas,x.area)}</select>`)}
- ${n<3?btn(ic('plus')+'Add a priority',"nextFocus.push({name:'',area:0});nextForm()",'choice'):''}`}
- ${btn('Back to suggestions','db.weeks[add(nextDate,-7)]?.review?weekResult(add(nextDate,-7)):report(0,add(nextDate,-7))','plain')}`,()=>{
- const w=db.weeks[nextDate]??={};w.mode=nextMode
- if(nextMode!==2)for(const {name,area} of nextFocus)if(name.trim())db.tasks.push({id:id(),date:nextDate,kind:1,area,name:name.trim(),done:false})
- commit('Week saved')
- },'Save week')
-}
+function planNext(s){guide.plan(s)}
 
 // Reports are computed locally. Each check-in and each review contributes at most one mention per factor.
 function bounds(kind,s){
@@ -1139,7 +1108,7 @@ const advice=['Keep an evening free of late tasks to make more time for sleep.',
 function insights(c){
  if(c.kind===0&&c.reviews.length){
  const t=direction(c)
- return [modes[t.mode],t.note,t.ideas[0]].filter(Boolean)
+ return [modes[t.mode],t.note,...(t.mode===2?[]:t.ideas.map(x=>x.text))].filter(Boolean)
  }
  const p=c.plus[0]?.v,d=c.minus[0]?.v,r=c.reviews.at(-1)
  const out=[]
@@ -1196,6 +1165,7 @@ function report(k,s){
  show('Statistics',`${segments(periods,k,i=>`report(${i},current.s)`)}
  <div class="row periodRow">${ib('prev','moveReport(-1)','Previous period')}<h3>${c.title}</h3>${ib('next','moveReport(1)','Next')}</div>
  ${summaryStats(c)}${energyChart(c)}
+ ${guide.stats(c.b>today()?today():c.b)}
  ${k===0&&c.a<=today()?`<div class="pick">${btn(c.reviews.length?'Weekly review':'Review week',c.reviews.length?'weekResult(current.a)':'reflection(current.a)','pill')}${btn('Plan next week','planNext(current.a)','pill')}</div>`:''}
  ${arr(rows,({title,lines})=>`<section class="reportBlock ${title==='Where to focus'?'dream':''}"><h3>${title}</h3>${arr(lines,t=>`<p>${html(t)}</p>`)}</section>`)}
  <small>Daily averages use rated days only. Counts show mentions in daily entries and weekly reviews. Sample tasks are excluded.</small>
@@ -1285,7 +1255,7 @@ function energyChart(c){
  return `<div class="dream chartBox"><h3>Daily energy log</h3><div class="chartBars">${arr(bars,b=>`<div><b>${b.value??'·'}</b><i style="height:${(b.value||0)*6}px"></i><small>${b.label}</small></div>`)}</div></div>`
 }
 function validateExtra(d){
- if(!validActivity(d))return false
+ if(!validActivity(d)||!guide.valid(d))return false
  if(d.hidden!=null&&!Array.isArray(d.hidden)||d.order!=null&&!Array.isArray(d.order))return false
  for(const w of Object.values(d.weeks)){
  if(w.mode!=null&&!modes[w.mode])return false

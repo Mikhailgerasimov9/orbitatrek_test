@@ -1,0 +1,24 @@
+.guideMain,.guideStats,.guideItem{margin:16px 0;padding:16px;border:1px solid #e1e3ef;border-radius:20px;overflow-wrap:anywhere;background:#fff}
+.guideMain{background:#f1f3fc}
+.guideMain h3,.guideItem p{margin:0 0 12px}
+.guideItem .row{margin-bottom:10px}
+.guideItem strong{font-size:1.04rem;letter-spacing:-.03em}
+.guideItem small,.guideStats small{display:block;color:#59596c;line-height:1.45;margin-top:8px}
+.guideItem textarea{min-height:68px}
+.guideSelect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.guideSelect label{margin:8px 0;font-size:.88rem}
+.guideSelect select{min-width:0;padding:10px 6px;font-size:.92rem}
+.guideStats [hidden]{display:none}
+.guideStats table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.85rem}
+.guideStats th,.guideStats td{padding:9px 2px;text-align:right;border-bottom:1px solid #eaebf2;font-variant-numeric:tabular-nums}
+.guideStats th:first-child{width:36%;text-align:left;font-weight:500}
+.guideStats thead th{color:#59596c;font-weight:400;font-size:.78rem}
+.guideStats p{font-size:.87rem;line-height:1.45;color:#59596c}
+@media(max-width:400px){.guideStats,.guideItem,.guideMain{padding:12px}.guideStats thead th{font-size:.72rem}.guideStats th:first-child{width:31%}}
+.guideActions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.guideActions button{font-size:.87rem;min-height:36px;color:#565166}
+#guideCards:empty,#guideCount:empty,[id^="main_"]:empty{display:none}
+#guideCount{margin:0;color:#59596c;font-size:.92rem}
+.guideItem:first-child{margin-top:0}
+.guideItem:last-child{margin-bottom:0}
+.guideItem.row small{margin:0}
