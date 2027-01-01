@@ -268,7 +268,7 @@ const habitValue=v=>v===true?1:Number.isSafeInteger(v)&&v>0?v:0
 const activeHabit=(h,s)=>!h.started||month(h.started)<=month(s)
 const count=(h,s)=>sum(Object.entries(h.marks||{}).filter(([x])=>month(x)===month(s)&&x<=today()).map(([,v])=>habitValue(v)))
 const total=s=>sum(db.habits.map(h=>count(h,s)))
-function hicon(h,i){const a=habitArea(h);return `<i class="hicon" style="background:${colors[a]}">${ic(areaIcons[a]||'spark',19)}</i>`}
+function hicon(h,i){const a=habitArea(h);return `<i class="hicon" style="background:${colors[a]}">${sparkIcon(h)}</i>`}
 function habitRanking(s){return db.habits.map((h,i)=>({h,i,n:count(h,s)})).filter(({h})=>activeHabit(h,s)).sort((a,b)=>b.n-a.n||a.i-b.i)}
 function habitAreas(marks,s){
  return areas.map((name,a)=>({name,a,n:sum(db.habits.map((h,i)=>habitArea(h)===a?marks[i]||0:0)),configured:db.habits.some(h=>habitArea(h)===a&&activeHabit(h,s))})).sort((a,b)=>b.n-a.n||a.a-b.a)
@@ -299,21 +299,22 @@ function habitChange(i,delta,s=day){
  }
  if(delta>0){document.querySelector('.monthPlanet')?.classList.add('sparkAdded')}
 }
-// Small, static orbit illustrations for the habit icons.
+// A single quiet, recognizable symbol for each balance area.
 const sparkShapes={
- work:'M3 8h18v13H3zM8 8V4h8v4M3 12q9 5 18 0M10 13h4v3h-4z',
- family:'M12 21C9 18 3 14 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-6 10-9 13Z M8 11l4 4 4-4',
- health:'M12 21C9 18 3 14 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-6 10-9 13ZM5 11h4l2-4 3 8 2-4h3',
- growth:'M12 21V10m0 4C4 14 2 9 3 4c6 0 9 3 9 10Zm0 2c8 0 10-5 9-10-6 0-9 4-9 10ZM8 21h8',
- money:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4v12m4-9h-5a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H8',
- rest:'M19 15A9 9 0 0 1 9 3 9 9 0 1 0 19 15ZM17 3v5m-2.5-2.5h5m2 3v3m-1.5-1.5h3',
- friends:'M8 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 21v-2a6 6 0 0 1 12 0v2m3-17a3 3 0 0 1 0 6m5 11v-2a6 6 0 0 0-5-6',
- hobby:'M12 2q1 7 5 10-4 3-5 10-1-7-5-10 4-3 5-10ZM4 3v5M1.5 5.5h5M20 15v6m-3-3h6'
+ work:'M4.6 19.2 19.3 4.5M11.5 4.7l7.8-.2-.3 7.8',
+ family:'M3 11 12 3l9 8M5.5 9v11h13V9M10 20v-6h4v6',
+ health:'M20.7 5.6a5.2 5.2 0 0 0-7.4 0L12 6.9l-1.3-1.3a5.2 5.2 0 0 0-7.4 7.4L12 21l8.7-8a5.2 5.2 0 0 0 0-7.4Z',
+ growth:'M12 20v-7M12 13C6 13 3 10 3 5c6 0 9 2 9 8ZM12 10c0-5 3-7 9-7 0 5-3 8-9 8M8 20h8',
+ money:'M5.5 4h13L22 9.5 12 21 2 9.5ZM2 9.5h20',
+ rest:'M20.8 15.4A9.2 9.2 0 0 1 8.6 3.2a9.3 9.3 0 1 0 12.2 12.2Z',
+ friends:'M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20M17 3.5a3.5 3.5 0 0 1 0 6.8M21.5 20v-1.5a6 6 0 0 0-4-5.7',
+ hobby:'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Z'
 }
 const sparkArea=['work','family','health','growth','money','rest','friends','hobby']
 function sparkIcon(h){
  const kind=sparkArea[habitArea(h)],shape=sparkShapes[kind]||sparkShapes.hobby
- return `<span class="sparkArt" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="33" rx="29" ry="12" transform="rotate(-27 32 33)" stroke="#858da4" stroke-width="1.25"/><circle cx="32" cy="30" r="22.5" fill="#ffffff" fill-opacity=".72" stroke="#a9aec0" stroke-width=".8"/><g transform="translate(14 12) scale(1.5)" stroke="#333a50" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${shape}"/></g><path d="M7 43c9 6 33-4 44-16" stroke="#959fb8" stroke-width="1.2" stroke-linecap="round"/><circle cx="9" cy="43" r="3" fill="#535c72" stroke="#fff" stroke-width=".8"/><path d="M54 5q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5Z" fill="#a5adc3" stroke="#697387" stroke-width=".55"/></svg></span>`
+ const accent=kind==='work'?'<path d="M4.6 19.2C.8 14.5 5.2 4.8 14.2 4.6C22 4.6 23.2 14.1 16.5 20" stroke="#9ba3b6"/>':kind==='money'?'<path d="M5.5 4 8.5 9.5 12 21 15.5 9.5 18.5 4" stroke="#9ba3b6"/>':kind==='hobby'?'<ellipse cx="12" cy="12" rx="11.5" ry="3.5" transform="rotate(-30 12 12)" stroke="#9ba3b6"/>':''
+ return `<span class="sparkArt" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="${shape}"/>${accent}</svg></span>`
 }
 function habitCard(){
  const r=habitRanking(day).sort((a,b)=>a.i-b.i),n=total(day),editable=month(day)===month(today())
@@ -321,7 +322,7 @@ function habitCard(){
  <div class="homeHabitCompact"><div class="habitHomePlanet">${habitPlanet(day)}<div class="homeHabitReadout"><h3>${n}<span> / 30</span></h3><small>${md(day)}</small></div></div>
  <div class="homeSparkSide"><div class="row homeSparkHead"><h3>Выбери свою искру</h3></div>
  <div class="homeSparkGrid">${arr(r.slice(0,8),({h,i,n})=>btn(sparkIcon(h)+`<span class="homeSparkName">${html(habitName(h))}</span><b>${n}</b>`,`habitChange(${i},1)`,'homeSpark '+(n?'hasMarks':''),`aria-label="Добавить отметку · ${html(habitName(h))}" data-habit-action="home-plus-${i}" ${!editable?'disabled':''}`))}</div>
- ${r.length>8?btn('Все привычки','go(1)','homeMoreHabits'):r.length===0?btn('Новая привычка','editHabit()','homeMoreHabits'):''}</div></div></section>`
+ ${r.length===0?btn('Новая привычка','editHabit()','homeMoreHabits'):''}</div></div></section>`
 }
 function editHabit(i=-1){
  let h=db.habits[i]||{icon:'habits',area:7}
@@ -348,7 +349,7 @@ function habitAreaPanel(s,r){
  return `<section class="card habitInsight"><div class="row"><h2>Итоги месяца</h2><small>${md(s)}</small></div>
  <div class="habitFavorite"><small>Чаще всего</small>${fav.length?`<strong>${fav.map(x=>html(habitName(x.h))).join(' · ')}</strong><span>${fav[0].n} ✦</span>`:'<strong>Пока нет отметок</strong>'}</div>
  <h3>Привычки по сферам</h3>
- <div class="habitAreaList">${arr(rows,x=>`<div class="habitAreaRow"><i class="hicon" style="background:${colors[x.a]}">${ic(areaIcons[x.a],17)}</i><div><span>${x.name}</span><div class="habitAreaBar"><i style="width:${x.n*100/max}%;background:${colors[x.a]}"></i></div></div><b>${x.configured?x.n:'—'}</b></div>`)}</div>
+ <div class="habitAreaList">${arr(rows,x=>`<div class="habitAreaRow"><i class="hicon" style="background:${colors[x.a]}">${sparkIcon({area:x.a})}</i><div><span>${x.name}</span><div class="habitAreaBar"><i style="width:${x.n*100/max}%;background:${colors[x.a]}"></i></div></div><b>${x.configured?x.n:'—'}</b></div>`)}</div>
  <small>Числа показывают отметки, а не качество сферы. Прочерк — нет привычек.</small>
  </section>`
 }

@@ -863,9 +863,9 @@ body[data-tab=activity] aside .choice+.choice{margin-top:8px}
 @media(max-width:520px){.habitTile{padding:7px 7px 3px}.habitTap{padding:10px 3px 7px;gap:4px}.habitMedal{width:57px;height:57px}.habitTileActions{margin:0 1px}.habitUndo,.habitPencil{width:44px;height:40px}.planetReadout{gap:4px}.planetReadout span{font-size:1rem}}
 @media(prefers-reduced-motion:reduce){.planetLiquid,.liquidSurface{animation:none}}
 
-/* Static illustrated spark cards, shared by the monthly tracker and planner. */
-.sparkArt{display:block;width:70px;aspect-ratio:1;flex-shrink:0;filter:drop-shadow(0 3px 4px #7f88a323)}
-.sparkArt svg{display:block;width:100%;height:100%}
+/* Minimal area symbols, shared by the monthly tracker and planner. */
+.sparkArt{display:grid;place-items:center;width:43px;aspect-ratio:1;flex-shrink:0;color:#363b4b}
+.sparkArt svg{display:block;width:100%;height:100%;overflow:visible}
 .habitTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .habitTile{position:relative;display:grid;grid-template-rows:1fr auto;min-width:0;padding:13px 10px 11px;border:1px solid #dfe1e9;border-radius:20px;background:#fcfcfe;box-shadow:none}
 .habitTile.hasMarks{border-color:#b8bdcf;background:linear-gradient(145deg,#f7f8fd,var(--habitTint) 180%)}
@@ -900,29 +900,31 @@ body[data-tab=activity] aside .choice+.choice{margin-top:8px}
 .homeSpark:disabled{opacity:1}
 @container(max-width:480px){.homeHabitCard .monthPlanet{max-width:310px}.homeSparkGrid{gap:5px}}
 @media(max-width:1100px) and (min-width:851px){.habitTiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.habitTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.habitTile{padding:9px 10px 10px}.sparkIdentity .sparkArt{width:64px}.sparkControls{grid-template-columns:40px minmax(0,1fr) 40px}.sparkControls button{width:40px;height:40px}.sparkEdit{width:38px;height:36px}.homeHabitCard .monthPlanet{max-width:310px}}
+@media(max-width:600px){.habitTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.habitTile{padding:9px 10px 10px}.sparkIdentity .sparkArt{width:42px}.sparkControls{grid-template-columns:40px minmax(0,1fr) 40px}.sparkControls button{width:40px;height:40px}.sparkEdit{width:38px;height:36px}.homeHabitCard .monthPlanet{max-width:310px}}
 
-/* Compact planner widget: liquid planet beside two rows of four sparks. */
-.homeHabitCompact{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,2fr);align-items:center;gap:12px;margin-top:12px;min-width:0}
+/* Planner widget: a larger liquid planet beside two vertical spark columns. */
+ .homeHabitCompact{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr);align-items:center;gap:12px;margin-top:12px;min-width:0}
 .homeHabitCompact .habitHomePlanet{min-width:0;margin:0;gap:3px;align-self:center}
-.homeHabitCompact .monthPlanet{width:100%;max-width:170px;margin:0}
+.homeHabitCompact .monthPlanet{width:100%;max-width:260px;margin:0}
 .homeHabitCompact .homeHabitReadout{gap:4px;margin:0}
-.homeHabitCompact .homeHabitReadout h3{font-size:clamp(1.6rem,6.2cqi,2.25rem);white-space:nowrap;letter-spacing:-.06em}
+.homeHabitCompact .homeHabitReadout h3{font-size:clamp(1.7rem,6.4cqi,2.4rem);white-space:nowrap;letter-spacing:-.06em}
 .homeHabitCompact .homeHabitReadout h3 span{font-size:.84rem;letter-spacing:-.025em}
 .homeHabitCompact .homeHabitReadout small{font-size:.8rem}
 .homeSparkSide{min-width:0}
 .homeHabitCompact .homeSparkHead{margin:0 0 8px;display:block}
-.homeHabitCompact .homeSparkHead h3{font-size:clamp(.85rem,3.8cqi,1.1rem);line-height:1.16}
-.homeHabitCompact .homeSparkGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.homeHabitCompact .homeSpark{padding:5px 1px 5px;border-radius:11px;gap:2px;min-height:75px}
-.homeHabitCompact .homeSpark .sparkArt{width:min(100%,36px)}
-.homeHabitCompact .homeSparkName{font-size:.68rem;line-height:1.12;min-height:2.24em;hyphens:auto;overflow-wrap:anywhere;align-content:center}
-.homeHabitCompact .homeSpark b{font-size:.8rem}
+.homeHabitCompact .homeSparkHead h3{font-size:clamp(.85rem,3.8cqi,1.08rem);line-height:1.16}
+.homeHabitCompact .homeSparkGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.homeHabitCompact .homeSpark{padding:7px 3px 5px;border-radius:12px;gap:3px;min-height:63px;justify-content:center;transition:background .15s,transform .15s}
+.homeHabitCompact .homeSpark .sparkArt{width:23px}
+.homeHabitCompact .homeSparkName{font-size:.72rem;line-height:1.15;min-height:0;hyphens:auto;overflow-wrap:anywhere;align-content:center}
+.homeHabitCompact .homeSpark b{color:#62687a;font-size:.81rem;line-height:1.1}
+.homeHabitCompact .homeSpark.hasMarks b{color:#222737}
 .homeMoreHabits{display:block;color:#575c72;margin:5px auto 0;font-size:.78rem;min-height:25px;text-align:center}
-@container(max-width:350px){.homeHabitCompact{grid-template-columns:minmax(0,.76fr) minmax(0,2fr);gap:7px}.homeHabitCompact .homeSparkGrid{gap:3px}.homeHabitCompact .homeSpark{padding:4px 1px;min-height:68px}.homeHabitCompact .homeSparkName{font-size:.64rem}.homeHabitCompact .homeSpark .sparkArt{width:min(100%,32px)}.homeHabitCompact .homeHabitReadout h3{font-size:1.55rem}.homeHabitCompact .homeHabitReadout h3 span{font-size:.72rem}}
-.homeHabitCompact .monthPlanet{width:93%}
+@container(max-width:350px){.homeHabitCompact{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:8px}.homeHabitCompact .homeSparkGrid{gap:4px}.homeHabitCompact .homeSpark{padding:6px 2px 5px;min-height:62px}.homeHabitCompact .homeSparkName{font-size:.7rem}.homeHabitCompact .homeSpark .sparkArt{width:21px}.homeHabitCompact .homeHabitReadout h3{font-size:1.65rem}.homeHabitCompact .homeHabitReadout h3 span{font-size:.78rem}}
 .homeHabitCompact .planetGlint{font-size:clamp(11px,3.8cqi,16px)}
 .homeHabitCompact .planetOrbit i{width:6px;height:6px;left:calc(50% - 3px);top:calc(50% - 3px)}
+
+.hicon .sparkArt{width:19px;color:inherit}
 
 /* Events */
 .eventPreview{display:flex;width:100%;margin-top:16px;gap:14px;align-items:center;text-align:left;justify-content:flex-start;font-size:1rem}
