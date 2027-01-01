@@ -37,6 +37,10 @@ if(english){
  document.querySelector('meta[name=description]').content='Plan your week, track habits, energy and goals.'
 }
 const script=document.createElement('script')
+if(location.hash==='#review'){
+ history.replaceState(null,'','#resource')
+ script.onload=()=>reflection(today())
+}
 script.src=english?'en.js?v=20':'app.js?v=20'
 document.body.appendChild(script)
 </script>
