@@ -240,5 +240,24 @@ const guide=(()=>{
   }
   return true
  }
- return {refresh,pick,extra,finalize,historyFor,stats,feedback,rate,recommend,start,plan,panel,manual,remove,setMode,edit,toggle,skip,swap,valid}
+ function weekEntry(now=today(),selected=day){
+  const current=mon(now),week=mon(selected),prev=add(current,-7)
+  if(week>current)return ''
+  const here=week===current
+  const remind=here&&db.auto!==false&&db.hiddenReviewDay!==now
+  const missed=remind&&now===current&&!db.weeks[prev]?.review&&collect(0,prev).any
+  const target=missed?prev:week
+  const done=!!db.weeks[target]?.review
+  const due=!done&&remind&&(missed||now>=add(current,4))
+  const title=tr('Итоги недели','Weekly review')
+  const action=done?`weekResult('${target}')`:`reflection('${target}')`
+  if(!due)return `<div class="weekLink">${btn(ic(done?'check':'compass',18)+title,action,'pill')}<small>${range(target)}</small></div>`
+  return `<section class="weekPrompt">
+   <div><small>${missed?tr('Прошлая неделя · ','Last week · '):''}${range(target)}</small><p>${tr('Опрос ещё не пройден. Что давало силы, а что их забирало?','Review pending. What gave you energy?')}</p></div>
+   ${btn(title,action,'primary')}
+   ${ib('close','guide.hideReminder()',tr('Скрыть до завтра','Hide until tomorrow'))}
+  </section>`
+ }
+ function hideReminder(){db.hiddenReviewDay=today();save();render()}
+ return {weekEntry,hideReminder,refresh,pick,extra,finalize,historyFor,stats,feedback,rate,recommend,start,plan,panel,manual,remove,setMode,edit,toggle,skip,swap,valid}
 })()

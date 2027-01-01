@@ -816,7 +816,7 @@ function prefs(){
  return `<div class="row"><h3>Language</h3><div class="segments">${btn('RU','language(false)',english?'':'active')}${btn('English','language(true)',english?'active':'')}</div></div>
  ${btn(ic('layout')+'Customize Orbita','orbitSetup.open()','choice')}${btn(ic('layout')+'Layout','customize()','choice')}${btn(ic('stats')+'Statistics and PDF','report(0,day)','choice')}
  <label class="line">Show sample tasks<input type="checkbox" ${shownTasks().some(t=>t.demo)?'checked':''} onchange="toggleExamples(this.checked)"></label>
- <label class="line">Show last week’s summary<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
+ <label class="line">Weekly review reminder from Friday<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
 }
 icons.layout='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 icons.stats='M5 19v-6m7 6V5m7 14V9'
@@ -856,7 +856,7 @@ function homePage(plans,notes,ts,focus,dtitle){
  if(db.order?.length?i%2===0:['plans','progress','notes','report'].includes(k))first.push(block)
  else second.push(block)
  })
- return `<div class="homeTools">${btn(ic('layout',16)+'Customize Orbita','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Statistics',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Show plans','revealPlans()','plain'):''}${weeklyNotice()}
+ return `<div class="homeTools">${btn(ic('layout',16)+'Customize Orbita','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Reports',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Show plans','revealPlans()','plain'):''}${guide.weekEntry()}
  ${rest?relaxCard():''}<div class="grid dashboard ${!first.length||!second.length?'single':''}">${arr([first,second],a=>a.length?`<div class="stack">${a.join('')}</div>`:'')}</div>`
 }
 function relaxCard(){
@@ -868,7 +868,7 @@ function dialCard(home=false){
  return `<section class="card dialCard">${home?linkTitle('My energy',2):'<h2>Weekly mode</h2>'}${compassDial(mode)}
  <h3 id="modeName">${modes[mode]}</h3><p id="modeDesc">${descs[mode]}</p>
  ${home?'':'<small>Drag the needle or tap a sector</small>'}
- ${home?btn('Weekly review',db.weeks[mon(day)]?.review?'weekResult(day)':'reflection()','pill'):''}</section>`
+ ${home?btn(db.weeks[mon(day)]?.review?'View results':'Review this week',db.weeks[mon(day)]?.review?'weekResult(day)':'reflection()','pill'):''}</section>`
 }
 function setMode(i,turn){
  const old=document.querySelector('.needle'),pos=old?.getBoundingClientRect()
@@ -1093,17 +1093,8 @@ function summaryStats(c){
 }
 function statsCard(){
  const c=collect(period,day)
- return `<section class="card">${btn('Statistics'+ic('next'),`report(${period},day)`,'linkTitle')}<p>${c.title}</p>${summaryStats(c)}</section>`
+ return `<section class="card">${btn('Reports'+ic('next'),`report(${period},day)`,'linkTitle')}<p>${c.title}</p>${summaryStats(c)}</section>`
 }
-function weeklyNotice(){
- const s=mon(today()),prev=add(s,-7)
- if(db.auto===false||db.seen===s||mon(day)!==s||period!==0||resting())return ''
- const c=collect(0,prev)
- if(!c.any)return ''
- return `<div class="card notice row"><div>${btn(ic('stats')+'Last week · '+range(prev),'seeLast()','plain')}<small>${c.energy.length?'Energy · '+c.averages[0]+' / 10':'View results'}</small></div>${ib('close','seen()','Close')}</div>`
-}
-function seen(){db.seen=mon(today());save();render()}
-function seeLast(){seen();report(0,add(mon(today()),-7))}
 const advice=['Keep an evening free of late tasks to make more time for sleep.','Leave an opening in your schedule and move one optional task.','Choose a simple default for decisions you make often.','Try leaving a break between meetings.','Write down a worry and pick one part you can influence.','Pause before a difficult conversation.','Try sharing one household chore.','Combine trips where possible and leave room for rest.']
 function insights(c){
  if(c.kind===0&&c.reviews.length){

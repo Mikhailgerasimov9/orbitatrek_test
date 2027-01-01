@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="style.css?v=19"><link rel="preload" as="image" href="star.webp">
-<link rel="stylesheet" href="guide.css?v=20">
+<link rel="stylesheet" href="guide.css?v=21">
 <style>
 /* Keep rapid taps separate while allowing scroll and pinch zoom.
    More specific drag controls retain touch-action: none. */
@@ -23,9 +23,9 @@
 <main id="app"></main><footer><span>Орбита</span><button onclick="settings()">Данные в этом браузере</button></footer>
 </div>
 <dialog id="dialog"></dialog><div role="status" id="toast"></div>
-<script src="setup.js?v=20"></script>
+<script src="setup.js?v=21"></script>
 <script src="events.js"></script>
-<script src="guide.js?v=20"></script>
+<script src="guide.js?v=21"></script>
 <script>
 let english=false
 try {english=localStorage.getItem('orbita.lang')==='en'} catch {}
@@ -41,7 +41,7 @@ if(location.hash==='#review'){
  history.replaceState(null,'','#resource')
  script.onload=()=>reflection(today())
 }
-script.src=english?'en.js?v=20':'app.js?v=20'
+script.src=english?'en.js?v=21':'app.js?v=21'
 document.body.appendChild(script)
 </script>
 </body></html>

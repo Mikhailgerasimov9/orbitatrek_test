@@ -22,3 +22,17 @@
 .guideItem:first-child{margin-top:0}
 .guideItem:last-child{margin-bottom:0}
 .guideItem.row small{margin:0}
+
+.weekLink,.weekPrompt{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.weekLink{flex-wrap:wrap;gap:6px 12px}
+.weekLink small,.weekPrompt small{color:#504e68;font-size:.88rem}
+.weekPrompt{position:relative;padding:18px 62px 18px 22px;background:linear-gradient(112deg,#eef3ff,#e6e5fc 72%,#efe4fa);border:1px solid #fff9;border-radius:22px;justify-content:space-between}
+.weekPrompt p{margin:4px 0 0;line-height:1.35;font-weight:500}
+.weekPrompt .round{position:absolute;right:12px;top:12px}
+.weekPrompt .primary{flex-shrink:0;min-height:44px}
+@media(max-width:740px){
+ .weekPrompt{display:grid;grid-template-columns:minmax(0,1fr);padding:16px}
+ .weekPrompt>div{padding-right:34px}
+ .weekPrompt .primary{white-space:normal;height:auto;padding:12px}
+ .weekLink{justify-content:center}
+}

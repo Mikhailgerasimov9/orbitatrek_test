@@ -816,7 +816,7 @@ function prefs(){
  return `<div class="row"><h3>Язык</h3><div class="segments">${btn('RU','language(false)',english?'':'active')}${btn('English','language(true)',english?'active':'')}</div></div>
  ${btn(ic('layout')+'Пересобрать Орбиту','orbitSetup.open()','choice')}${btn(ic('layout')+'Интерфейс','customize()','choice')}${btn(ic('stats')+'Статистика и PDF','report(0,day)','choice')}
  <label class="line">Показывать примеры дел<input type="checkbox" ${shownTasks().some(t=>t.demo)?'checked':''} onchange="toggleExamples(this.checked)"></label>
- <label class="line">Показывать итоги прошлой недели<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
+ <label class="line">Напоминать об итогах недели с пятницы<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
 }
 icons.layout='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 icons.stats='M5 19v-6m7 6V5m7 14V9'
@@ -856,7 +856,7 @@ function homePage(plans,notes,ts,focus,dtitle){
  if(db.order?.length?i%2===0:['plans','progress','notes','report'].includes(k))first.push(block)
  else second.push(block)
  })
- return `<div class="homeTools">${btn(ic('layout',16)+'Пересобрать Орбиту','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Статистика',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Показать планы','revealPlans()','plain'):''}${weeklyNotice()}
+ return `<div class="homeTools">${btn(ic('layout',16)+'Пересобрать Орбиту','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Отчёты',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Показать планы','revealPlans()','plain'):''}${guide.weekEntry()}
  ${rest?relaxCard():''}<div class="grid dashboard ${!first.length||!second.length?'single':''}">${arr([first,second],a=>a.length?`<div class="stack">${a.join('')}</div>`:'')}</div>`
 }
 function relaxCard(){
@@ -1093,17 +1093,8 @@ function summaryStats(c){
 }
 function statsCard(){
  const c=collect(period,day)
- return `<section class="card">${btn('Статистика'+ic('next'),`report(${period},day)`,'linkTitle')}<p>${c.title}</p>${summaryStats(c)}</section>`
+ return `<section class="card">${btn('Отчёты'+ic('next'),`report(${period},day)`,'linkTitle')}<p>${c.title}</p>${summaryStats(c)}</section>`
 }
-function weeklyNotice(){
- const s=mon(today()),prev=add(s,-7)
- if(db.auto===false||db.seen===s||mon(day)!==s||period!==0||resting())return ''
- const c=collect(0,prev)
- if(!c.any)return ''
- return `<div class="card notice row"><div>${btn(ic('stats')+'Прошлая неделя · '+range(prev),'seeLast()','plain')}<small>${c.energy.length?'Энергия · '+c.averages[0]+' / 10':'Посмотреть итоги'}</small></div>${ib('close','seen()','Закрыть')}</div>`
-}
-function seen(){db.seen=mon(today());save();render()}
-function seeLast(){seen();report(0,add(mon(today()),-7))}
 const advice=['Выдели вечер без поздних дел и оставь больше времени на сон.','Оставь в расписании свободное окно и перенеси одно необязательное дело.','Заранее выбери один простой вариант для повторяющихся решений.','Попробуй оставить паузу между встречами.','Запиши то, что беспокоит, и выбери одну вещь, на которую можешь повлиять.','Возьми паузу перед сложным разговором.','Попробуй разделить одно бытовое дело с близкими.','По возможности объедини поездки и оставь время на отдых.']
 function insights(c){
  if(c.kind===0&&c.reviews.length){

@@ -24,6 +24,25 @@ function suite(){
  const s=add(mon(today()),-7),n=add(s,7)
  db=initial();db.tasks=[]
  check(validateExtra(db),'old backup')
+ const entry=i=>guide.weekEntry(add(s,i),add(s,i))
+ check(!entry(3).includes('weekPrompt')&&entry(3).includes('reflection('),'early direct action')
+ for(const i of [4,5,6])check(entry(i).includes('weekPrompt'),'Fri-Sun')
+ db.hiddenReviewDay=add(s,4)
+ check(!entry(4).includes('weekPrompt')&&entry(5).includes('weekPrompt'),'hide today')
+ delete db.hiddenReviewDay
+ db.auto=false;check(!entry(5).includes('weekPrompt'),'off');delete db.auto
+ check(!entry(7).includes('weekPrompt'),'empty previous week')
+ db.days[s]={gain:'walk'}
+ check(entry(7).includes("reflection('"+s+"')")&&!entry(8).includes('weekPrompt'),'Monday targets last week only')
+ db.weeks[s]={review:{energy:7}}
+ check(entry(4).includes('weekResult(')&&!entry(4).includes('weekPrompt')&&!entry(7).includes('weekPrompt'),'reviewed')
+ delete db.weeks[s]
+ const sample=document.createElement('div')
+ document.body.appendChild(sample);sample.innerHTML=entry(4)
+ check(sample.scrollWidth<=sample.clientWidth+1,'prompt width')
+ sample.querySelector('.primary').click()
+ check(modal.open&&reviewDay===s&&query('#nextReview'),'one click opens review')
+ sample.remove()
  db.weeks[add(s,-56)]={review:{energy:1,plus:[1]}}
  db.weeks[add(s,-49)]={review:{energy:6,plus:[1],minus:[0]}}
  db.days[s]={gain:gains[0],loss:drains[1]}
