@@ -814,7 +814,7 @@ function revealPlans(){
 }
 function prefs(){
  return `<div class="row"><h3>Язык</h3><div class="segments">${btn('RU','language(false)',english?'':'active')}${btn('English','language(true)',english?'active':'')}</div></div>
- ${btn(ic('layout')+'Пересобрать Орбиту','orbitSetup.open()','choice')}${btn(ic('layout')+'Интерфейс','customize()','choice')}${btn(ic('stats')+'Статистика и PDF','report(0,day)','choice')}
+ ${btn(ic('layout')+'Настроить планер','orbitSetup.open()','choice')}${btn(ic('layout')+'Интерфейс','customize()','choice')}${btn(ic('stats')+'Статистика и PDF','report(0,day)','choice')}
  <label class="line">Показывать примеры дел<input type="checkbox" ${shownTasks().some(t=>t.demo)?'checked':''} onchange="toggleExamples(this.checked)"></label>
  <label class="line">Напоминать об итогах недели с пятницы<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
 }
@@ -856,7 +856,7 @@ function homePage(plans,notes,ts,focus,dtitle){
  if(db.order?.length?i%2===0:['plans','progress','notes','report'].includes(k))first.push(block)
  else second.push(block)
  })
- return `<div class="homeTools">${btn(ic('layout',16)+'Пересобрать Орбиту','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Отчёты',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Показать планы','revealPlans()','plain'):''}${guide.weekEntry()}
+ return `<div class="homeTools">${btn(ic('layout',16)+'Настроить планер','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Отчёты',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Показать планы','revealPlans()','plain'):''}${guide.weekEntry()}
  ${rest?relaxCard():''}<div class="grid dashboard ${!first.length||!second.length?'single':''}">${arr([first,second],a=>a.length?`<div class="stack">${a.join('')}</div>`:'')}</div>`
 }
 function relaxCard(){

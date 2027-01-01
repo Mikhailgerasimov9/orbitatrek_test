@@ -21,12 +21,47 @@ function suite(){
  const click=q=>{const el=query(q);check(el,'Missing '+q);el.click()}
  const set=(el,v,ev='change')=>{el.value=v;el.dispatchEvent(new Event(ev,{bubbles:true}))}
  const fit=()=>check(modal.scrollWidth<=modal.clientWidth+1,'horizontal overflow')
+ if(!location.hash){
+ check(db.setupPending,'first launch')
+
+ const setupRoot=document.getElementById('setupHost').shadowRoot
+ const findSetup=q=>setupRoot.querySelector(q)
+ const tap=(act,k='')=>findSetup('[data-act="'+act+'"]'+(k?'[data-k="'+k+'"]':'')).click()
+ const fits=()=>check(findSetup('main').scrollWidth<=findSetup('main').clientWidth+1,'planner width')
+ fits()
+ check(findSetup('dialog').open,'onboarding opens')
+ tap('simple')
+ check(!db.setupPending&&order().filter(visible).join()==='plans','quick start')
+ document.querySelector('.homeTools button').click()
+ tap('preset','1')
+ tap('up','plans')
+ tap('remove','notes')
+ tap('add','events')
+ fits()
+ tap('apply')
+ check(!db.setupPending&&order().filter(visible).join()==='plans,projects,progress,events','planner order')
+ const before=localStorage.getItem(key)
+ orbitSetup.open()
+ tap('preset','2')
+ tap('cancel')
+ check(localStorage.getItem(key)===before,'cancel layout')
+ orbitSetup.open()
+ tap('preset','0')
+ tap('remove','plans')
+ tap('remove','habits')
+ check(findSetup('[data-act=apply]').disabled,'empty layout')
+ tap('add','plans')
+ tap('apply')
+ check(order().filter(visible).join()==='plans','simple layout')
+ return
+ }
  const s=add(mon(today()),-7),n=add(s,7)
  db=initial();db.tasks=[]
  check(validateExtra(db),'old backup')
  const entry=i=>guide.weekEntry(add(s,i),add(s,i))
  check(!entry(3).includes('weekPrompt')&&entry(3).includes('reflection('),'early direct action')
  for(const i of [4,5,6])check(entry(i).includes('weekPrompt'),'Fri-Sun')
+ check(entry(4).includes(english?'Review the week':'Подвести итоги недели'),'weekly reminder action')
  db.hiddenReviewDay=add(s,4)
  check(!entry(4).includes('weekPrompt')&&entry(5).includes('weekPrompt'),'hide today')
  delete db.hiddenReviewDay
@@ -110,14 +145,14 @@ function suite(){
 }
 server.listen(0,'127.0.0.1',async()=>{
  try{
-  for(const [lang,width] of [['ru',375],['en',1200]]){
-   const url='http://127.0.0.1:'+server.address().port+'/?'+lang+'#resource'
+  for(const [lang,width,hash] of [['ru',375,''],['en',1200,''],['ru',375,'#resource'],['en',1200,'#resource']]){
+   const url='http://127.0.0.1:'+server.address().port+'/?'+lang+hash
    const p=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--window-size='+width+',850','--dump-dom',url],{windowsHide:true,timeout:30000})
    let out='',err=''
    p.stdout.setEncoding('utf8').on('data',d=>out+=d);p.stderr.on('data',d=>err+=d)
    await new Promise((resolve,reject)=>{p.once('close',resolve);p.once('error',reject)})
    const result=out.match(/<title>([\s\S]*?)<\/title>/)?.[1]
-   console.log(lang,result||err.slice(-600))
+   console.log(lang,hash||'setup',result||err.slice(-600))
    if(result!=='PASS')process.exitCode=1
   }
  }finally{server.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}

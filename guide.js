@@ -254,7 +254,7 @@ const guide=(()=>{
   if(!due)return `<div class="weekLink">${btn(ic(done?'check':'compass',18)+title,action,'pill')}<small>${range(target)}</small></div>`
   return `<section class="weekPrompt">
    <div><small>${missed?tr('Прошлая неделя · ','Last week · '):''}${range(target)}</small><p>${tr('Опрос ещё не пройден. Что давало силы, а что их забирало?','Review pending. What gave you energy?')}</p></div>
-   ${btn(title,action,'primary')}
+   ${btn(tr('Подвести итоги недели','Review the week'),action,'primary')}
    ${ib('close','guide.hideReminder()',tr('Скрыть до завтра','Hide until tomorrow'))}
   </section>`
  }
