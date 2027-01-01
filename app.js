@@ -1,6 +1,6 @@
 
 'use strict'
-const $=id=>document.getElementById(id), modal=$('dialog'), el=$('app'), key='orbita.v1'
+const $=id=>document.getElementById(id), modal=$('dialog'), el=$('app'), key=window.OrbitaAccount?.storageKey||'orbita.v1'
 const seq=n=>Array.from({length:n},(_,i)=>i), html=v=>String(v??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 function id(){
  if(typeof crypto.randomUUID==='function')return crypto.randomUUID()
@@ -43,7 +43,7 @@ if(!db){
  db={...initial(),tasks:[],hideExamples:true,setupPending:!location.hash,order:['plans','mood'],hidden:['habits','goals','balance','projects','notes','compass','report','progress','events']}
  save()
 }
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{alert('Не удалось сохранить данные. Проверь доступ к хранилищу браузера.')}}
+function save(){try{localStorage.setItem(key,JSON.stringify(db));window.OrbitaAccount?.schedule()}catch{alert('Не удалось сохранить данные. Проверь доступ к хранилищу браузера.')}}
 function toast(msg){$('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',2400)}
 function show(title,body,action,label='Сохранить'){
  rememberSheet()
@@ -752,7 +752,7 @@ function weekMeter(ts){
  return `<div class="weekMeter">${orbitMeter(done,ts.length,'week')}<div><h3>${['За неделю','За месяц','За год'][period]}</h3><span>${ts.length?'Выполнено '+done+' из '+ts.length:'Добавь дело, чтобы следить за прогрессом'}</span></div></div>`
 }
 function settings(){
- show('Настройки',`${prefs()}<p>Орбита сохраняет записи только в этом браузере. На общем устройстве они видны всем, кто пользуется этим профилем. Скачай копию перед очисткой данных или сменой устройства.</p><label class="line">Анимация<input type="checkbox" ${db.still?'':'checked'} onchange="db.still=!this.checked;save();render()"></label>${btn('Скачать копию данных','backup()','choice')}<label class="choice file">Загрузить копию<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label>`)
+ show('Настройки',`${prefs()}${window.OrbitaAccount?.display()||''}<p>${window.OrbitaAccount?.enabled?'Локальные записи сохраняются в этом браузере. При входе создаётся отдельный профиль с возможностью облачного сохранения. Скачай резервную копию перед очисткой данных.':'Орбита сохраняет записи только в этом браузере. На общем устройстве они видны всем, кто пользуется этим профилем. Скачай копию перед очисткой данных или сменой устройства.'}</p><label class="line">Анимация<input type="checkbox" ${db.still?'':'checked'} onchange="db.still=!this.checked;save();render()"></label>${btn('Скачать копию данных','backup()','choice')}<label class="choice file">Загрузить копию<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label>`)
 }
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({orbita:1,data:db})],{type:'application/json'}));a.download='orbita-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 async function restore(file){
@@ -1563,3 +1563,7 @@ if(initialView)openView(tab,initialView,false)
 else {render();rememberView()}
 if(!tab&&db.setupPending&&typeof orbitSetup!=='undefined')orbitSetup.open(false)
 }
+
+window.orbitaAccountValidate=d=>{try{return Array.isArray(d.tasks)&&Array.isArray(d.projects)&&Array.isArray(d.habits)&&['weeks','days','wheel','goals','notes'].every(k=>d[k]&&typeof d[k]==='object')&&validateExtra(d)&&d.tasks.every(t=>OrbitaAccountCore.uid.test(t.id)&&typeof t.name==='string'&&areas[t.area]&&[0,1,2,3].includes(t.kind)&&iso(D(t.date))===t.date)&&d.projects.every(p=>OrbitaAccountCore.uid.test(p.id)&&areas[p.area]&&typeof p.name==='string')&&d.habits.every(h=>OrbitaAccountCore.uid.test(h.id)&&Object.hasOwn(icons,h.icon)&&h.marks&&typeof h.name==='string')&&Object.values(d.wheel).every(v=>Array.isArray(v)&&v.length===8)&&Object.values(d.goals).every(m=>m.g.length===7&&m.v.length===7&&m.scores.length===7)}catch{return false}};
+window.orbitaAccountApply=data=>{db=data;identifySamples();render()};
+window.OrbitaAccount?.start();

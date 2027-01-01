@@ -951,3 +951,11 @@ html.inSetup,html.inSetup body{overflow:hidden;overscroll-behavior:none}
  .homeTools .plain{font-size:clamp(12px,3.55vw,15px);gap:5px;padding:8px;min-height:42px}
  .homeTools{gap:6px}
 }
+
+/* Account controls keep the planner's existing dialog language and touch sizes. */
+#accountDialog{display:none}
+#accountDialog[open]{display:grid;gap:14px}
+#accountDialog input,#accountDialog textarea{width:100%;min-width:0;font:inherit}
+#accountDialog button{min-height:44px}
+#accountDialog .accountConflict{display:grid;gap:6px;border:1px solid #dce0ee;border-radius:14px;padding:12px}
+#accountDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-size:.8rem;margin:0}

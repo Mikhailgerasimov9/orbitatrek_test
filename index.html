@@ -22,7 +22,10 @@
 <section class="hero"><div id="intro"></div><div class="art"><img src="star.webp" alt=""></div></section>
 <main id="app"></main><footer><span>Орбита</span><button onclick="settings()">Данные в этом браузере</button></footer>
 </div>
-<dialog id="dialog"></dialog><div role="status" id="toast"></div>
+<dialog id="dialog"></dialog><dialog id="accountDialog" aria-label="Account"></dialog><div role="status" id="toast"></div>
+<script src="account-config.js"></script>
+<script src="account-core.js"></script>
+<script src="account.js"></script>
 <script src="setup.js?v=22"></script>
 <script src="events.js"></script>
 <script src="guide.js?v=22"></script>
@@ -41,7 +44,7 @@ if(location.hash==='#review'){
  history.replaceState(null,'','#resource')
  script.onload=()=>reflection(today())
 }
-script.src=english?'en.js?v=23':'app.js?v=23'
+script.src=english?'en.js?v=24':'app.js?v=24'
 document.body.appendChild(script)
 </script>
 </body></html>
