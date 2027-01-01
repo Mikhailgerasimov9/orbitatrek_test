@@ -939,3 +939,13 @@ body[data-tab="events"] main{container-type:inline-size}
  .invitation p,.invitation div{font-size:3.65cqw}
  .invitation h2{font-size:8cqw;max-width:53cqw}
 }
+
+/* Planner setup */
+html.inSetup,html.inSetup body{overflow:hidden;overscroll-behavior:none}
+.homeGoal{overflow-wrap:anywhere;color:var(--ink);font-size:1.15rem}
+.homeTools{flex-wrap:wrap}
+.homeTools .plain{padding:9px 13px;flex:0 1 auto}
+@media(max-width:540px){
+ .homeTools .plain{font-size:clamp(12px,3.55vw,15px);gap:5px;padding:8px;min-height:42px}
+ .homeTools{gap:6px}
+}

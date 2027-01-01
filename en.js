@@ -39,7 +39,10 @@ function initial(base=today()){
 }
 let db,day=today(),tab=0,period=0,toastTimer,selectedArea=0,angle=0,filter=-1,habitView=0
 try{db=JSON.parse(localStorage.getItem(key))}catch{}
-if(!db){db=initial();save()}
+if(!db){
+ db={...initial(),tasks:[],hideExamples:true,setupPending:!location.hash,order:['plans','mood'],hidden:['habits','goals','balance','projects','notes','compass','report','progress','events']}
+ save()
+}
 function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{alert('Could not save changes. Check browser storage permissions.')}}
 function toast(msg){$('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',2400)}
 function show(title,body,action,label='Save'){
@@ -161,7 +164,7 @@ window.addEventListener('scroll',()=>{
 modal.addEventListener('cancel',e=>{e.preventDefault();closeSheet()})
 window.addEventListener('touchstart',e=>{
  edgeSwipe=null
- if((!tab&&!modal.open)||e.touches.length!==1||e.target.closest('#wheel,.compass,.scroll,input,textarea,select,[contenteditable]'))return
+ if(document.documentElement.classList.contains('inSetup')||(!tab&&!modal.open)||e.touches.length!==1||e.target.closest('#wheel,.compass,.scroll,input,textarea,select,[contenteditable]'))return
  const t=e.touches[0]
  if(t.clientX<Math.min(100,innerWidth*.3))edgeSwipe={x:t.clientX,y:t.clientY,time:Date.now(),tick:routeTick}
 },{passive:true})
@@ -726,7 +729,7 @@ function guideGoals(){
 }
 function goalShortcut(){
  const m=matrix(),s=goalState(m)
- return `<section class="card goalShortcut">${linkTitle('Goals and values',4)}<div class="mini">${orbitMeter(s.filled,s.total,'shortcut')}<div><b>${['Choose values','List goals','Rate connections','Year in review'][s.stage]}</b><div class="hint">${s.total?s.filled+' of '+s.total+' ratings':'Set priorities for '+year(day)+' '}</div></div></div>${btn(s.stage===3?'View results':s.stage?'Continue':'Start','goalStep=null;go(4)','pill')}</section>`
+ return `<section class="card goalShortcut" >${linkTitle('Goals and values',4)}${s.gs.length?`<p class="homeGoal">${html(m.g[s.gs[0]])}</p>${btn(ic('plus',16)+'Plan a step','task()','plain')}`:''}<div class="mini">${orbitMeter(s.filled,s.total,'shortcut')}<div><b>${['Choose values','List goals','Rate connections','Year in review'][s.stage]}</b><div class="hint">${s.total?s.filled+' of '+s.total+' ratings':'Set priorities for '+year(day)+' '}</div></div></div>${btn(s.stage===3?'View results':s.stage?'Continue':'Start','goalStep=null;go(4)','pill')}</section>`
 }
 
 
@@ -791,11 +794,11 @@ const order=()=>[...new Set([...(db.order||[]),...Object.keys(widgets)])].filter
 const visible=k=>!(db.hidden||[]).includes(k)
 const resting=(s=day)=>db.weeks[mon(s)]?.mode===2
 function allowed(i){
- return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects'),visible('events')][i]
+ return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects'),true][i]
 }
 function quick(){
  const acts=['task()','task(null,1)','editHabit()','project()','go(4)','checkin()']
- const enabled=[true,!resting(),allowed(1),allowed(5),allowed(4),allowed(2)]
+ const enabled=[true,!resting(),true,true,!resting(),true]
  show('Add',arr(['Task','Weekly focus','Habit','Project','Yearly goal','Daily check-in'],(label,i)=>enabled[i]?btn(ic(['plan','goals','habits','projects','spark','resource'][i])+label,acts[i],'choice'):''))
 }
 function language(en){
@@ -804,9 +807,14 @@ function language(en){
  history.replaceState({...history.state,sheet:false},'')
  location.reload()
 }
+function revealPlans(){
+ db.hidden=(db.hidden||[]).filter(k=>k!=='plans')
+ db.order=['plans',...order().filter(k=>k!=='plans')]
+ save();render();window.scrollTo(0,0)
+}
 function prefs(){
  return `<div class="row"><h3>Language</h3><div class="segments">${btn('RU','language(false)',english?'':'active')}${btn('English','language(true)',english?'active':'')}</div></div>
- ${btn(ic('layout')+'Layout','customize()','choice')}${btn(ic('stats')+'Statistics and PDF','report(0,day)','choice')}
+ ${btn(ic('layout')+'Customize Orbita','orbitSetup.open()','choice')}${btn(ic('layout')+'Layout','customize()','choice')}${btn(ic('stats')+'Statistics and PDF','report(0,day)','choice')}
  <label class="line">Show sample tasks<input type="checkbox" ${shownTasks().some(t=>t.demo)?'checked':''} onchange="toggleExamples(this.checked)"></label>
  <label class="line">Show last week’s summary<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
 }
@@ -844,11 +852,11 @@ function homePage(plans,notes,ts,focus,dtitle){
  const keys=order().filter(k=>visible(k)&&!(resting()&&k==='goals')&&!(rest&&['progress','projects','habits','balance'].includes(k)))
  const first=[],second=[]
  keys.forEach((k,i)=>{
- const block=`<div class="widget" style="order:${i}">${views[k]()}</div>`
+ const block=`<div class="widget" data-block="${k}" style="order:${i}">${views[k]()}</div>`
  if(db.order?.length?i%2===0:['plans','progress','notes','report'].includes(k))first.push(block)
  else second.push(block)
  })
- return `<div class="homeTools">${btn(ic('layout',16)+'Layout','customize()','plain')}${btn(ic('stats',17)+'Statistics',`report(${period},day)`,'plain')}</div>${weeklyNotice()}
+ return `<div class="homeTools">${btn(ic('layout',16)+'Customize Orbita','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Statistics',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Show plans','revealPlans()','plain'):''}${weeklyNotice()}
  ${rest?relaxCard():''}<div class="grid dashboard ${!first.length||!second.length?'single':''}">${arr([first,second],a=>a.length?`<div class="stack">${a.join('')}</div>`:'')}</div>`
 }
 function relaxCard(){
@@ -1591,5 +1599,5 @@ homeView=history.state?.home||null
 if(history.state?.sheet)history.replaceState({...history.state,sheet:false},'')
 if(initialView)openView(tab,initialView,false)
 else {render();rememberView()}
-
+if(!tab&&db.setupPending&&typeof orbitSetup!=='undefined')orbitSetup.open(false)
 }
