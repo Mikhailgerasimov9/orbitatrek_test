@@ -1,7 +1,16 @@
 
 'use strict'
 const $=id=>document.getElementById(id), modal=$('dialog'), el=$('app'), key='orbita.v1'
-const seq=n=>Array.from({length:n},(_,i)=>i), html=v=>String(v??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),id=()=>crypto.randomUUID()
+const seq=n=>Array.from({length:n},(_,i)=>i), html=v=>String(v??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+function id(){
+ if(typeof crypto.randomUUID==='function')return crypto.randomUUID()
+ // Non-secure contexts also support getRandomValues. Keep stored IDs in UUID v4 format.
+ const bytes=crypto.getRandomValues(new Uint8Array(16))
+ bytes[6]=(bytes[6]&15)|64
+ bytes[8]=(bytes[8]&63)|128
+ const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+ return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-')
+}
 const icons={
  events:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
  walk:'M2 12h5l3-9 4 18 3-9h5',
