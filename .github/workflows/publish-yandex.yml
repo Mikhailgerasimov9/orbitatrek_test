@@ -37,10 +37,12 @@ jobs:
           echo "Requesting short-lived GitHub OIDC token"
           status=$(curl --silent --show-error -w '%{http_code}' -o "$TOKEN_FILE" \
             -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            --get --data-urlencode 'audience=orbita-publish' "$ACTIONS_ID_TOKEN_REQUEST_URL")
+            "$ACTIONS_ID_TOKEN_REQUEST_URL")
           if [ "$status" != 200 ]; then echo "GitHub OIDC HTTP $status"; exit 1; fi
           jwt=$(jq -er .value "$TOKEN_FILE")
           printf '::add-mask::%s\n' "$jwt"
+          # Inspect only public OIDC claims, never the token itself.
+          python3 -c 'import json,base64,sys; p=json.load(open(sys.argv[1]))["value"].split(".")[1]; c=json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4))); print(json.dumps({k:c.get(k) for k in ("iss","aud","sub")}))' "$TOKEN_FILE"
           echo "Exchanging OIDC token with Yandex"
           status=$(curl --silent --show-error -w '%{http_code}' -o "$TOKEN_FILE" https://auth.yandex.cloud/oauth/token \
             --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
