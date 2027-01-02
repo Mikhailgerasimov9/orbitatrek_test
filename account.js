@@ -7,10 +7,61 @@
  try{const x=JSON.parse(sessionStorage.getItem(authKey)||localStorage.getItem(authKey));if(enabled&&C.uid.test(x?.userId)&&typeof x.sessionToken==='string'){const cache=JSON.parse(localStorage.getItem(guestKey+'.account.'+x.userId));if(cache&&Array.isArray(cache.tasks)&&Array.isArray(cache.habits)&&Array.isArray(cache.projects))session=x;else{sessionStorage.removeItem(authKey);localStorage.removeItem(authKey)}}}catch{}
  const storageKey=session?guestKey+'.account.'+session.userId:guestKey;
  const baseKey=storageKey+'.sync-base',statusKey=storageKey+'.sync-status';
+ const legalVersion='2027-01-02-v1',legalItem='legal-consent-2027-01-02-v1',legalRecord='settings/'+legalItem;
+ const legalKeyFor=k=>k+'.legal-acceptance.'+legalVersion;
+ let needsLegal=false;
+ const validAcceptance=x=>!!x&&x.version===legalVersion&&x.terms===true&&x.consent===true&&typeof x.acceptedAt==='string'&&Number.isFinite(Date.parse(x.acceptedAt));
+ const legalPayload=()=>({version:legalVersion,terms:true,consent:true,acceptedAt:new Date().toISOString()});
+ const validLegalRow=r=>r&&!r.deleted&&r.section==='settings'&&r.itemKey===legalItem&&Number.isSafeInteger(r.revision)&&r.revision>=1&&validAcceptance(r.payload);
  let timer, inFlight=false, queued=false, lastPull=0, status='', conflictRows=[], cooldownUntil=0;
  const t=(ru,en)=>document.documentElement.lang==='en'?en:ru;
  const read=(k,fallback)=>{const raw=localStorage.getItem(k);return raw===null?fallback:JSON.parse(raw)};
  const write=(k,x)=>localStorage.setItem(k,JSON.stringify(x));
+ // Legal receipt belongs to the account, not to planner data, exports, or guest copies.
+ function takeLegal(records){const row=records[legalRecord];delete records[legalRecord];return row}
+ function cachedLegal(){try{return read(legalKeyFor(storageKey),null)}catch{return null}}
+ function persistLegal(k,row,pending=null){
+  if(validLegalRow(row))write(legalKeyFor(k),{payload:row.payload,revision:row.revision});
+  else if(validAcceptance(pending))write(legalKeyFor(k),{payload:pending,pending:true});
+  else localStorage.removeItem(legalKeyFor(k));
+ }
+ async function ensureLegal(row,cached){
+  if(validLegalRow(row)){persistLegal(storageKey,row);needsLegal=false;return true}
+  if(!cached?.pending||!validAcceptance(cached.payload)){
+   localStorage.removeItem(legalKeyFor(storageKey));needsLegal=true;
+   banner(t('Для облака подтвердите условия в аккаунте. Записи остались на устройстве.','Confirm the cloud terms in Account. Entries stay on device.'));
+   return false;
+  }
+  // Store affirmative actions before syncing any planner records. Server records receipt time.
+  const result=await api('/sync/batch',{changes:[{section:'settings',itemKey:legalItem,expectedRevision:row?.revision??0,deleted:false,payload:cached.payload}]});
+  const saved=result.results?.[0]?.record;
+  if(!validLegalRow(saved))throw Error('legal_receipt_not_stored');
+  persistLegal(storageKey,saved);needsLegal=false;return true;
+ }
+ function legalLink(path,ru,en){
+  const a=document.createElement('a');a.href=path+(document.documentElement.lang==='en'?'#en':'');a.target='_blank';a.rel='noopener noreferrer';a.textContent=t(ru,en);return a;
+ }
+ function legalControls(container){
+  const box=document.createElement('div');box.className='accountLegal';container.append(box);
+  const p=document.createElement('p');p.append(t('Облако необязательно. Не отправляйте медицинские и другие чувствительные данные. ','Cloud is optional. Do not upload health or other sensitive data. '),legalLink('privacy.html','Политика обработки данных','Privacy policy'));box.append(p);
+  function check(ru,en,path,linkRu,linkEn){
+   const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
+   input.type='checkbox';input.required=true;
+   span.append(t(ru,en),' ',legalLink(path,linkRu,linkEn));label.append(input,span);box.append(label);return input;
+  }
+  const terms=check('Принимаю','I accept the','terms.html','пользовательское соглашение','terms of use');
+  const consent=check('Даю отдельное','I give separate','consent.html','согласие на обработку персональных данных','consent to personal data processing');
+  return {terms,consent,accepted:()=>terms.checked&&consent.checked};
+ }
+ function legalLinks(container){
+  const box=document.createElement('div');box.className='accountLegal';
+  const p=document.createElement('p');p.append(legalLink('privacy.html','Политика обработки данных','Privacy policy'),' · ',legalLink('terms.html','Условия использования','Terms of use'),' · ',legalLink('consent.html','Согласие','Consent'));box.append(p);container.append(box);
+ }
+ function requireLegal(controls,note){
+  if(controls.accepted())return true;
+  note.textContent=t('Для облака отдельно подтверди условия и согласие. Локальный планер доступен без аккаунта.','Confirm both the terms and data consent for cloud sync. Local planning remains available without an account.');
+  (controls.terms.checked?controls.consent:controls.terms).focus();return false;
+ }
  const api=async(path,body,token=session?.sessionToken)=>{
   if(!enabled)throw Error('not_configured');
   const headers={'Accept':'application/json'};
@@ -37,6 +88,8 @@
  function banner(text){
   status=text;
   document.querySelectorAll('[data-orbita-account-status]').forEach(x=>x.textContent=text);
+  const footer=document.querySelector('footer button');
+  if(footer&&session)footer.textContent=needsLegal?t('Аккаунт · подтвердить условия','Account · confirm terms'):t('Аккаунт · синхронизация','Account · sync');
  }
  function local(){const db=read(storageKey,null);if(!db||!Array.isArray(db.tasks)||!Array.isArray(db.habits)||!Array.isArray(db.projects))throw Error('missing_local_cache');return C.flatten(db)}
  function activeEditor(){return document.getElementById('setupHost')?.shadowRoot?.querySelector('dialog')?.open||document.getElementById('dialog')?.open||document.getElementById('accountDialog')?.open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)}
@@ -48,13 +101,16 @@
   if(typeof window.orbitaAccountApply==='function')window.orbitaAccountApply(data);
  }
  async function sync(doPull=true){
-  if(!session||!enabled)return;
+  if(!session||!enabled||needsLegal&&!cachedLegal()?.pending)return;
   if(Date.now()<cooldownUntil){banner(t('Лимит облака. Записи остались на устройстве.','Cloud limit reached. Entries stay on device.'));return}
   if(inFlight){queued=true;return}
   if(activeEditor()){schedule(3000);return}
   inFlight=true;banner(t('Синхронизация…','Syncing…'));
   try{
-   let base=read(baseKey,{}),remote=doPull?await pull():base;
+   let base=read(baseKey,{});takeLegal(base);
+   const cached=cachedLegal(),checking=doPull||!validAcceptance(cached?.payload)||cached?.pending;
+   const remote=checking?await pull():base;
+   if(checking&&!await ensureLegal(takeLegal(remote),cached))return;
    // Re-read local state after network fetch. Preserve changes made while waiting.
    if(activeEditor()){queued=true;return}
    let p=C.plan(base,local(),remote);
@@ -77,13 +133,14 @@
   }catch(e){if(e.status===429){cooldownUntil=Date.now()+10*60000;schedule(10*60000)}banner(e.status===429?t('Лимит облака. Записи остались на устройстве.','Cloud limit reached. Entries stay on device.'):e.status===401?t('Нужно войти снова. Записи остались здесь.','Sign in again. Entries stay here.'):t('Сохранено на устройстве. Облако недоступно.','Saved on device. Cloud unavailable.'))}
   finally{inFlight=false;if(queued){queued=false;schedule(2500)}}
  }
- function schedule(delay=1800){if(!session)return;clearTimeout(timer);timer=setTimeout(()=>{if(!document.hidden)sync(Date.now()-lastPull>300000)},Math.max(delay,cooldownUntil-Date.now()))}
+ function schedule(delay=1800){if(!session||needsLegal&&!cachedLegal()?.pending)return;clearTimeout(timer);timer=setTimeout(()=>{if(!document.hidden)sync(Date.now()-lastPull>300000)},Math.max(delay,cooldownUntil-Date.now()))}
  function logoutLocal(){sessionStorage.removeItem(authKey);localStorage.removeItem(authKey);location.reload()}
- async function enter(result,db,base,remember=false){
+ async function enter(result,db,base,remember=false,legalRow=null,pending=null){
   if(!C.uid.test(result.userId)||typeof result.sessionToken!=='string')throw Error('invalid_session');
   const k=guestKey+'.account.'+result.userId;
   // Do not conceal or overwrite the previous local account cache.
   if(db!==null){write(k,db);write(k+'.sync-base',base)}
+  persistLegal(k,legalRow,pending);
   const identity=JSON.stringify({userId:result.userId,sessionToken:result.sessionToken});
   sessionStorage.setItem(authKey,identity);
   if(remember)localStorage.setItem(authKey,identity);else localStorage.removeItem(authKey);
@@ -103,7 +160,15 @@
   const action=(ru,en,fn)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=t(ru,en);b.onclick=async()=>{if(inFlight)return;b.disabled=true;try{await fn()}catch(e){note.textContent=e.status===429?t('Лимит облака. Попробуй позже; локальные записи сохранены.','Cloud limit reached. Try later; local entries are safe.'):e.status===401?t('Неверный код или сессия истекла','Invalid code or expired session'):t('Не удалось выполнить. Локальные данные сохранены.','Could not complete. Local entries are safe.')}finally{b.disabled=false}};d.append(b);return b};
   if(session){
    note.textContent=status||t('Личные записи хранятся в отдельном профиле этого браузера. Выход не удаляет локальные копии.','Entries are stored in a separate browser profile. Signing out keeps local copies.');
-   action('Синхронизировать сейчас','Sync now',async()=>{d.close();await sync(true)});
+   if(needsLegal||!validAcceptance(cachedLegal()?.payload)){
+    const controls=legalControls(d);
+    action('Подключить облачную синхронизацию','Enable cloud sync',async()=>{
+     if(!requireLegal(controls,note))return;
+     persistLegal(storageKey,null,legalPayload());needsLegal=false;d.close();await sync(true);
+    });
+   }else action('Синхронизировать сейчас','Sync now',async()=>{d.close();await sync(true)});
+   legalLinks(d);
+   const request=document.createElement('a');request.href='mailto:msgerasimov1@yandex.ru?subject='+encodeURIComponent(t('Орбита: запрос по персональным данным','Orbita: personal data request'))+'&body='+encodeURIComponent(t('Хочу запросить удаление аккаунта, отзыв согласия или сведения о данных. Идентификатор аккаунта: ','I would like to request account deletion, withdraw consent or access my data. Account ID: ')+session.userId+t('. Пожалуйста, предложите безопасную проверку владения аккаунтом. Секретный код не отправляю.','. Please suggest a secure way to verify ownership. I am not sending my access code.'));request.textContent=t('Запросить удаление или отзыв согласия','Request deletion or withdraw consent');request.className='quiet';d.append(request);
    if(conflictRows.length){
     const p=document.createElement('p');p.textContent=t('Одни и те же записи изменены на двух устройствах. Синхронизация остановлена. Скачай резервную копию перед разрешением конфликтов.','Same entries changed on two devices. Sync paused. Download a backup before resolving.');d.append(p);
     action('Скачать копию','Download backup',async()=>window.backup());
@@ -141,20 +206,29 @@
     const result=await api('/auth/login',{recoveryCode:input.value.trim()},null);input.value='';
     // A cached account may have offline edits. Never replace it on login.
     const k=guestKey+'.account.'+result.userId;
-    if(localStorage.getItem(k)){const cached=read(k,null);if(!cached||!Array.isArray(cached.tasks)||!Array.isArray(cached.habits)||!Array.isArray(cached.projects))throw Error('invalid_cache');await enter(result,null,undefined,remember.checked);return}
-    const records=await pull(result.sessionToken);
-    const data=C.reconstruct(records,C.empty());
-    if(typeof window.orbitaAccountValidate==='function'&&!window.orbitaAccountValidate(data))throw Error('bad_cloud');
-    await enter(result,data,records,remember.checked);
+    const records=await pull(result.sessionToken),legalRow=takeLegal(records);
+    let data=null;
+    if(localStorage.getItem(k)){const cached=read(k,null);if(!cached||!Array.isArray(cached.tasks)||!Array.isArray(cached.habits)||!Array.isArray(cached.projects))throw Error('invalid_cache')}
+    else{data=C.reconstruct(records,C.empty());if(typeof window.orbitaAccountValidate==='function'&&!window.orbitaAccountValidate(data))throw Error('bad_cloud')}
+    if(validLegalRow(legalRow)){await enter(result,data,records,remember.checked,legalRow);return}
+    const keep=remember.checked;
+    d.replaceChildren();
+    const message=document.createElement('p');message.textContent=t('Подключи облако: требуется однократное подтверждение.','Enable cloud sync: one-time confirmation is required.');d.append(message);
+    const controls=legalControls(d);
+    const proceed=document.createElement('button');proceed.type='button';proceed.className='choice';proceed.textContent=t('Подтвердить и войти','Confirm and sign in');d.append(proceed);
+    proceed.onclick=async()=>{if(!requireLegal(controls,message))return;proceed.disabled=true;try{await enter(result,data,records,keep,null,legalPayload())}catch{message.textContent=t('Не удалось сохранить вход. Попробуй снова.','Could not save sign-in. Try again.')}finally{proceed.disabled=false}};
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='plain';cancel.textContent=t('Остаться в локальном режиме','Stay in local mode');cancel.onclick=()=>d.close();d.append(cancel);
    });
+   const controls=legalControls(d);
    action('Создать аккаунт из текущего планера','Create account from this planner',async()=>{
+    if(!requireLegal(controls,note))return;
     if(!confirm(t('Скопировать текущие записи в облако? Локальная копия останется.','Copy current entries to the cloud? Your local copy remains.')))return;
-    const data=read(guestKey,C.empty()),result=await api('/auth/register',{},null);
+    const accepted=legalPayload(),data=read(guestKey,C.empty()),result=await api('/auth/register',{},null);
     d.replaceChildren();
     d.addEventListener('cancel',e=>e.preventDefault(),{once:true});
     const p=document.createElement('p');p.textContent=t('Сохрани этот секретный код в менеджере паролей. Он показывается один раз. Никому не передавай.','Save this secret code in a password manager. Shown once. Do not share it.');d.append(p);
     const code=document.createElement('textarea');code.readOnly=true;code.value=result.recoveryCode;d.append(code);
-    const b=document.createElement('button');b.textContent=t('Код сохранён — продолжить','Code saved — continue');b.onclick=async()=>{try{await enter(result,data,{},remember.checked)}catch{p.textContent=t('Не удалось сохранить вход. Секретный код позволяет восстановить доступ.','Could not save sign-in. Your secret code can recover access.')}};d.append(b);
+    const b=document.createElement('button');b.textContent=t('Код сохранён — продолжить','Code saved — continue');b.onclick=async()=>{try{await enter(result,data,{},remember.checked,null,accepted)}catch{p.textContent=t('Не удалось сохранить вход. Секретный код позволяет восстановить доступ.','Could not save sign-in. Your secret code can recover access.')}};d.append(b);
    });
   }
   if(!d.open)d.showModal();

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Орбита">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=24"><link rel="preload" as="image" href="star.webp">
+<link rel="stylesheet" href="style.css?v=25"><link rel="preload" as="image" href="star.webp">
 <link rel="stylesheet" href="guide.css?v=21">
 <style>
 /* Keep rapid taps separate while allowing scroll and pinch zoom.
@@ -21,11 +21,12 @@
 <header id="head"></header>
 <section class="hero"><div id="intro"></div><div class="art"><img src="star.webp" alt=""></div></section>
 <main id="app"></main><footer><span>Орбита</span><button onclick="settings()">Данные в этом браузере</button></footer>
+<div class="legal-footer" role="navigation" aria-label="Правовая информация"><a href="privacy.html" data-legal-en="Privacy policy">Политика обработки данных</a><a href="terms.html" data-legal-en="Terms of use">Условия использования</a></div>
 </div>
 <dialog id="dialog"></dialog><dialog id="accountDialog" aria-label="Account"></dialog><div role="status" id="toast"></div>
 <script src="account-config.js?v=1"></script>
 <script src="account-core.js?v=1"></script>
-<script src="account.js?v=1"></script>
+<script src="account.js?v=2"></script>
 <script src="setup.js?v=22"></script>
 <script src="events.js"></script>
 <script src="guide.js?v=22"></script>
@@ -37,6 +38,8 @@ if(english){
  document.title='Orbita — personal planner'
  document.querySelector('footer span').textContent='Orbita'
  document.querySelector('footer button').textContent='Data on this device'
+ document.querySelectorAll('[data-legal-en]').forEach(a=>{a.textContent=a.dataset.legalEn;a.href += '#en'});
+ document.querySelector('.legal-footer').setAttribute('aria-label','Legal information')
  document.querySelector('meta[name=description]').content='Plan your week, track habits, energy and goals.'
 }
 const script=document.createElement('script')

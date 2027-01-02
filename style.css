@@ -959,3 +959,12 @@ html.inSetup,html.inSetup body{overflow:hidden;overscroll-behavior:none}
 #accountDialog button{min-height:44px}
 #accountDialog .accountConflict{display:grid;gap:6px;border:1px solid #dce0ee;border-radius:14px;padding:12px}
 #accountDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-size:.8rem;margin:0}
+
+/* Legal information remains accessible without interrupting everyday planning. */
+.legal-footer{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;padding:0 6px max(24px,env(safe-area-inset-bottom));font-size:.77rem;line-height:1.55}
+.legal-footer a,.accountLegal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.legal-footer{color:var(--muted)}
+.accountLegal{font-size:.85rem;line-height:1.5;display:grid;gap:9px}
+.accountLegal label{display:flex;align-items:flex-start;gap:9px;min-height:44px}
+#accountDialog .accountLegal input{width:auto;flex:none;margin-top:4px;accent-color:#5b51a0}
+.accountLegal p{margin:0}
