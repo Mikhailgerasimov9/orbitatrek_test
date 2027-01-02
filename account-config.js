@@ -1,2 +1,2 @@
-// Disabled until the exact HTTPS API gateway has passed end-to-end testing.
-window.ORBITA_API_URL='';
+// Orbita's protected HTTPS gateway; no credentials in this file.
+window.ORBITA_API_URL='https://d5dd6pn0dhfe06f65nhd.c9rejyzt.apigw.yandexcloud.net';
