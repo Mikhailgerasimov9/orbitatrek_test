@@ -12,7 +12,6 @@ function id(){
  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-')
 }
 const icons={
- events:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
  walk:'M2 12h5l3-9 4 18 3-9h5',
  prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M12 4v16M4 12h16',close:'M5 5l14 14M5 19 19 5',check:'m4 12 5 5L20 6',
  gear:'M10 2h4l.7 2.4 2 .9 2.3-1.1 2.6 3.6-1.7 2 .1 2.5 2 1.6-1.6 4.1-2.7-.5-2 1.7-.3 2.8H9l-.5-2.7-2.2-1.7-2.7.5L2 14l2-1.6.1-2.6-1.7-2L5 4.2l2.4 1 1.9-.8Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
@@ -31,7 +30,7 @@ const pad=n=>String(n).padStart(2,'0'),iso=d=>[d.getFullYear(),pad(d.getMonth()+
 const moveMonth=(s,n)=>{let d=D(month(s)+'-01');d.setMonth(d.getMonth()+n);return iso(d)},cap=s=>s.charAt(0).toUpperCase()+s.slice(1),fmt=(s,opt={day:'numeric',month:'long'})=>D(s).toLocaleDateString('en-GB',opt),md=s=>cap(fmt(s,{month:'long'})),range=s=>{let a=mon(s),b=add(a,6);return (month(a)===month(b)?D(a).getDate():fmt(a))+' — '+fmt(b)+(year(b)!==year(today())&&year(a)===year(b)?' '+year(b):'')},weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const areas=['Work','Family','Health','Growth','Money','Rest','Friends','Hobbies'],colors=['#d6dbfa','#e9ddeb','#d5e5e3','#e0e6f4','#e3dfd8','#e6e2fc','#cedcec','#dcd8e9']
 const habits=['Exercise','Reading','Drawing','Movies','TV shows','Anime','Games','New places','Walking','8 hours of sleep']
-const nav=['Planner','Habits','Energy','Balance','Goals','Projects','Events'],navicons=['plan','habits','compass','balance','goals','projects','events'],periods=['Week','Month','Year']
+const nav=['Planner','Habits','Energy','Balance','Goals','Projects'],navicons=['plan','habits','compass','balance','goals','projects'],periods=['Week','Month','Year']
 const defaultAreaHabits=()=>areas.map((name,area)=>({name,area,areaStarter:true,stock:null,id:id(),icon:['plan','family','gym','book','money','moon','friends','spark'][area],marks:{}}))
 function initial(){
  return {defaultsV6:true,habitAreaDefaultsV1:true,tasks:[],projects:[],habits:[],days:{},weeks:{},wheel:{},goals:{},notes:{}}
@@ -39,8 +38,11 @@ function initial(){
 let db,day=today(),tab=0,period=0,toastTimer,selectedArea=0,angle=0,filter=-1,habitView=0
 try{db=JSON.parse(localStorage.getItem(key))}catch{}
 const firstVisit=!db
+const welcomeKey='orbita.welcome.pending'
+let welcomePending=firstVisit
+try{welcomePending=firstVisit||localStorage.getItem(welcomeKey)==='1';if(firstVisit)localStorage.setItem(welcomeKey,'1')}catch{}
 if(!db){
- db={...initial(),hideExamples:true,setupPending:false,order:[],hidden:['events']}
+ db={...initial(),hideExamples:true,setupPending:false,order:[],hidden:[]}
  save()
 }
 function save(){try{localStorage.setItem(key,JSON.stringify(db));window.OrbitaAccount?.schedule()}catch{alert('Could not save changes. Check browser storage permissions.')}}
@@ -62,8 +64,8 @@ function chooseDate(){show('Go to date',`<label>Date<input type="date" name="dat
 const segments=(names,current,act)=>`<div class="segments">${arr(names,(t,i)=>btn(t,act(i),i===current?'active':'',`aria-pressed="${i===current}"`))}</div>`
 const linkTitle=(txt,n)=>btn(txt+ic('next',19),`go(${n})`,'linkTitle')
 
-const pages=['','habits','resource','balance','goals','projects','events']
-function clearRetiredActivityRoute(){if(location.hash==='#activity'||location.hash.startsWith('#steps='))history.replaceState({orbita:true},'',location.pathname+location.search)}
+const pages=['','habits','resource','balance','goals','projects']
+function clearRetiredActivityRoute(){if(location.hash==='#events'||location.hash==='#activity'||location.hash.startsWith('#steps='))history.replaceState({orbita:true},'',location.pathname+location.search)}
 function pageIndex(){return Math.max(0,pages.indexOf(location.hash.slice(1)))}
 const routeUrl=n=>location.pathname+location.search+(n?'#'+pages[n]:'')
 let homeView=null,restoring=false,edgeSwipe=null,edgeTimer,routeTick=0
@@ -189,10 +191,10 @@ window.addEventListener('touchend',e=>{
 
 function render(){
  let p=tab===0?period:tab===2?0:tab===4?2:1
- let title=[['My week','My month','My year'][period],'Habits','My energy','Balance wheel','Goals and values','Projects','Events'][tab]
+ let title=[['My week','My month','My year'][period],'Habits','My energy','Balance wheel','Goals and values','Projects'][tab]
  $('head').innerHTML=`<div class="brandGroup">${tab&&homeView?ib('prev','go(0)','Back to planner','toPlanner'):''}<button class="logo" onclick="go(0)"><svg viewBox="0 0 56 48" width="50" height="44" aria-hidden="true"><g transform="rotate(-22 28 24)"><path d="M28 0 Q29 23 49 24 Q29 25 28 48 Q27 25 7 24 Q27 23 28 0"/><ellipse cx="28" cy="24" rx="28" ry="8" fill="none" stroke="black" stroke-width="2.8"/></g></svg>Orbita</button></div><nav>${arr(nav,(t,i)=>allowed(i)||tab===i?btn(ic(navicon(i))+t,`go(${i})`,i===tab?'here':''):'')}</nav><div class="tools">${ib('gear','settings()','Settings')+btn(ic('plus')+'<span>Add</span>','quick()','primary','aria-label="Add"')}</div>`
- $('intro').innerHTML=`<h1 class="${title.length>12?'long':''}">${title}</h1>${tab===6?'':tab===5?`<div class="dates">${btn(ic('plus')+'New project','project()','pill')}</div>`:`<div class="dates">${ib('prev','shift(-1)','Previous period')+btn([range(day),md(day)+' '+year(day),year(day)+' '][p],'chooseDate()','date')+ib('next','shift(1)','Next')}</div>`}`
- el.innerHTML=[planner,habitPage,resource,balance,goals,projects,eventCard][tab]()
+ $('intro').innerHTML=`<h1 class="${title.length>12?'long':''}">${title}</h1>${tab===5?`<div class="dates">${btn(ic('plus')+'New project','project()','pill')}</div>`:`<div class="dates">${ib('prev','shift(-1)','Previous period')+btn([range(day),md(day)+' '+year(day),year(day)+' '][p],'chooseDate()','date')+ib('next','shift(1)','Next')}</div>`}`
+ el.innerHTML=[planner,habitPage,resource,balance,goals,projects][tab]()
  if(tab===3)bindWheel()
  bindDial()
  document.body.dataset.tab=pages[tab]
@@ -798,12 +800,12 @@ if(!db.habitAreaDefaultsV1){
  if(db.habits.length===8&&stockSet.every(k=>db.habits.some(h=>h.stock===k&&!h.personal&&!Object.keys(h.marks||{}).length)))db.habits=defaultAreaHabits()
  db.habitAreaDefaultsV1=true;save()
 }
-const widgets={plans:'Plans',mood:'How I feel',compass:'My energy',habits:'Habits',progress:'Progress and priorities',goals:'Goals and values',balance:'Balance wheel',projects:'Projects',notes:'Notes',report:'Statistics',events:'Events'}
+const widgets={plans:'Plans',mood:'How I feel',compass:'My energy',habits:'Habits',progress:'Progress and priorities',goals:'Goals and values',balance:'Balance wheel',projects:'Projects',notes:'Notes',report:'Statistics'}
 const order=()=>[...new Set([...(db.order||[]),...Object.keys(widgets)])].filter(k=>Object.hasOwn(widgets,k))
 const visible=k=>!(db.hidden||[]).includes(k)
 const resting=(s=day)=>db.weeks[mon(s)]?.mode===2
 function allowed(i){
- return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects'),visible('events')][i]
+ return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects')][i]
 }
 function quick(){
  const acts=['task()','task(null,1)','editHabit()','project()','go(4)','checkin()']
@@ -820,12 +822,14 @@ const reportTitles=['Weekly review','Monthly recap','Year in review']
 function welcome(){
  show('Welcome to Orbit',`<div class="welcome">
  <img src="star.webp" alt="">
- <p>Plan your days, track habits and check in with your mood. Your weekly review shows what you got done and what gave you energy.</p>
- <div class="welcomeTip"><h3>${ic('layout',19)} My orbit</h3>
- <p>What matters most right now — work, rest or time with loved ones? Pick a layout and put your priorities first. You can rearrange the blocks anytime.</p></div>
- ${btn('Make Orbit mine','customize()','primary')}
- ${btn('Go to planner','closeSheet()','plain')}
+ <p>Plan your days, track habits and check in with your mood. See your progress and what gives you energy in the reviews.</p>
+ <p>In <strong>My orbit</strong>, choose the sections that matter to you. You can change them anytime.</p>
+ ${btn('Get started'+ic('next',20),'finishWelcome()','primary')}
  </div>`)
+}
+function finishWelcome(){
+ welcomePending=false;try{localStorage.removeItem(welcomeKey)}catch{}
+ closeSheet()
 }
 function revealPlans(){
  db.hidden=(db.hidden||[]).filter(k=>k!=='plans')
@@ -864,7 +868,7 @@ function customize(){
 }
 function layoutChange(i,d){
  const keys=order(),k=keys[i]
- if(i<0){db.order=[];db.hidden=['events']}
+ if(i<0){db.order=[];db.hidden=[]}
  else if(!d)db.hidden=keys.filter(x=>x===k?visible(x):!visible(x))
  else{keys.splice(i,1);keys.splice(i+d,0,k);db.order=keys}
  save();render();customize()
@@ -876,7 +880,6 @@ function homePage(plans,notes,ts,focus,dtitle){
   plans:()=>rest?`<details class="card past"><summary>My plans this week</summary>${plans}</details>`:plans,notes:()=>notes,mood:moodCard,habits:habitCard,goals:goalShortcut,
   progress:()=>`<section class="card progressCard">${weekMeter(p)}${period===0?focus:period===1?section(dtitle,0,ts.filter(t=>!t.kind))+(!resting()?section('Weekly priorities',1,ts.filter(t=>t.kind===1)):''):''}</section>`,
   compass:()=>dialCard(true),
-  events:()=> `<section class="card">${linkTitle(nav[6],6)}${eventCard(true)}</section>`,
   projects:()=>`<section class="card">${linkTitle('Projects',5)}${db.projects.length?arr(db.projects.slice(0,3),v=>`<p>${html(v.name)}</p>`):btn('Create project','project()','plain')}</section>`,
   balance:()=>`<section class="card lilac">${linkTitle('Balance wheel',3)}<div class="mini">${wheel(true)}<div>${wheelSummary()}</div></div></section>`,
   report:()=>statsCard()
@@ -1451,7 +1454,7 @@ function activityCard(){
 function compassSteps(){
  const {n,status}=stepInfo(day),week=stepSummary(mon(day),add(mon(day),6))
  if(!week)return ''
- return btn(ic('walk')+`<span>${n==null?'Weekly activity':fmt(day)+' · '+'Steps'+' · '+stepNumber(n)}<small>${n==null?week:status}</small></span>`+ic('next'),'go(6)','stepLink')
+ return btn(ic('walk')+`<span>${n==null?'Weekly activity':fmt(day)+' · '+'Steps'+' · '+stepNumber(n)}<small>${n==null?week:status}</small></span>`+ic('next'),'go(2)','stepLink')
 }
 function activity(){
  const {n,goal,status}=stepInfo(day),start=mon(day)
@@ -1601,7 +1604,7 @@ homeView=history.state?.home||null
 if(history.state?.sheet)history.replaceState({...history.state,sheet:false},'')
 if(initialView)openView(tab,initialView,false)
 else {render();rememberView()}
-if(firstVisit&&!tab)welcome()
+if(welcomePending)welcome()
 }
 
 window.orbitaAccountValidate=d=>{try{return Array.isArray(d.tasks)&&Array.isArray(d.projects)&&Array.isArray(d.habits)&&['weeks','days','wheel','goals','notes'].every(k=>d[k]&&typeof d[k]==='object')&&validateExtra(d)&&d.tasks.every(t=>OrbitaAccountCore.uid.test(t.id)&&typeof t.name==='string'&&areas[t.area]&&[0,1,2,3].includes(t.kind)&&iso(D(t.date))===t.date)&&d.projects.every(p=>OrbitaAccountCore.uid.test(p.id)&&areas[p.area]&&typeof p.name==='string')&&d.habits.every(h=>OrbitaAccountCore.uid.test(h.id)&&Object.hasOwn(icons,h.icon)&&h.marks&&typeof h.name==='string')&&Object.values(d.wheel).every(v=>Array.isArray(v)&&v.length===8)&&Object.values(d.goals).every(m=>m.g.length===7&&m.v.length===7&&m.scores.length===7)}catch{return false}};

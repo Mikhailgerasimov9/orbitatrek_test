@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Орбита">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=27"><link rel="preload" as="image" href="star.webp">
+<link rel="stylesheet" href="style.css?v=28"><link rel="preload" as="image" href="star.webp">
 <link rel="stylesheet" href="guide.css?v=21">
 <style>
 /* Keep rapid taps separate while allowing scroll and pinch zoom.
@@ -25,10 +25,8 @@
 </div>
 <dialog id="dialog"></dialog><dialog id="accountDialog" aria-label="Account"></dialog><div role="status" id="toast"></div>
 <script src="account-config.js?v=1"></script>
-<script src="account-core.js?v=2"></script>
+<script src="account-core.js?v=3"></script>
 <script src="account.js?v=4"></script>
-<script src="setup.js?v=22"></script>
-<script src="events.js"></script>
 <script src="guide.js?v=22"></script>
 <script>
 let english=false
@@ -47,7 +45,7 @@ if(location.hash==='#review'){
  history.replaceState(null,'','#resource')
  script.onload=()=>reflection(today())
 }
-script.src=english?'en.js?v=25':'app.js?v=25'
+script.src=english?'en.js?v=26':'app.js?v=26'
 document.body.appendChild(script)
 </script>
 </body></html>

@@ -12,7 +12,7 @@
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
  const eq=(a,b)=>a===b||JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
  const key=(section,itemKey)=>section+'/'+itemKey;
- const empty=()=>({tasks:[],projects:[],habits:[],days:{},weeks:{},wheel:{},goals:{},notes:{},defaultsV6:true,habitAreaDefaultsV1:true,hideExamples:true,setupPending:false,order:[],hidden:['events']});
+ const empty=()=>({tasks:[],projects:[],habits:[],days:{},weeks:{},wheel:{},goals:{},notes:{},defaultsV6:true,habitAreaDefaultsV1:true,hideExamples:true,setupPending:false,order:[],hidden:[]});
  function checkKey(s,k){
   if(!sections.includes(s)||!safeKey.test(k)||['__proto__','constructor','prototype'].includes(k))throw Error('invalid_record_key');
   if(['tasks','projects'].includes(s)&&!uid.test(k))throw Error('invalid_id');

@@ -1024,3 +1024,10 @@ dialog:has(.welcome) form{margin-top:8px}
 #accountDialog label:has(> input[type=checkbox]){display:flex;align-items:flex-start;gap:8px}
 #accountDialog label>input[type=checkbox]{flex:none;width:auto;margin-top:3px}
 #accountDialog label>input[type=password]{margin-top:5px}
+
+/* A short, single-action welcome screen. */
+dialog:has(.welcome)>div.row:first-child>button{display:none}
+dialog:has(.welcome) .row h2{max-width:100%}
+.welcome{gap:15px}
+.welcome p{margin:0;text-wrap:pretty;text-align:center}
+.welcome button.primary{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
