@@ -968,3 +968,7 @@ html.inSetup,html.inSetup body{overflow:hidden;overscroll-behavior:none}
 .accountLegal label{display:flex;align-items:flex-start;gap:9px;min-height:44px}
 #accountDialog .accountLegal input{width:auto;flex:none;margin-top:4px;accent-color:#5b51a0}
 .accountLegal p{margin:0}
+
+.accountProfile{display:grid;gap:6px}
+.accountProfile label{font-size:.85rem;font-weight:600}
+.accountProfile small{font-size:.77rem;line-height:1.45}

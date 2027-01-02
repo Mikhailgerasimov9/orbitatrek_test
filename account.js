@@ -9,6 +9,31 @@
  const baseKey=storageKey+'.sync-base',statusKey=storageKey+'.sync-status';
  const legalVersion='2027-01-02-v1',legalItem='legal-consent-2027-01-02-v1',legalRecord='settings/'+legalItem;
  const legalKeyFor=k=>k+'.legal-acceptance.'+legalVersion;
+ const nicknameItem='account-nickname-v1',nicknameRecord='settings/'+nicknameItem,nicknameKeyFor=k=>k+'.nickname';
+ // Nicknames are optional display labels, never part of authentication or a public identity.
+ function normalizeNickname(raw){
+  if(typeof raw!=='string')return null;
+  const n=raw.normalize('NFKC').trim().replace(/ +/g,' ');
+  if(n==='')return '';
+  return n.length<=32&&/^[\p{L}\p{M}\p{N}_. -]+$/u.test(n)&&/\p{L}/u.test(n)?n:null;
+ }
+ function profileFromRow(row){return row&&!row.deleted?normalizeNickname(row.payload?.nickname)||'':''}
+ function profileFor(k){try{return normalizeNickname(read(nicknameKeyFor(k),''))||''}catch{return ''}}
+ function storeProfile(k,name){if(name)write(nicknameKeyFor(k),name);else localStorage.removeItem(nicknameKeyFor(k))}
+ function nicknameInput(container,value=''){
+  const group=document.createElement('div');group.className='accountProfile';
+  const label=document.createElement('label'),input=document.createElement('input'),hint=document.createElement('small');
+  label.textContent=t('Имя или ник (необязательно)','Name or nickname (optional)');
+  input.type='text';input.maxLength=32;input.autocomplete='off';input.value=value;input.placeholder=t('Например, Космонавт','E.g. Stargazer');input.id='orbitaNickname';label.htmlFor=input.id;
+  hint.textContent=t('Только для твоего профиля. Хранится в облаке, не используется для входа. Не указывай телефон, почту или полное имя.','Only for your profile. Stored in the cloud, not used to sign in. Avoid phone, email or full name.');
+  group.append(label,input,hint);container.append(group);return input;
+ }
+ function checkNickname(input,note){
+  const n=normalizeNickname(input.value);
+  if(n!==null)return n;
+  note.textContent=t('Имя: до 32 символов, хотя бы одна буква. Можно использовать цифры, пробел, точку, дефис и _.','Name: up to 32 characters, at least one letter. Numbers, spaces, periods, hyphens and _ are allowed.');
+  input.focus();return null;
+ }
  let needsLegal=false;
  const validAcceptance=x=>!!x&&x.version===legalVersion&&x.terms===true&&x.consent===true&&typeof x.acceptedAt==='string'&&Number.isFinite(Date.parse(x.acceptedAt));
  const legalPayload=()=>({version:legalVersion,terms:true,consent:true,acceptedAt:new Date().toISOString()});
@@ -91,13 +116,13 @@
   const footer=document.querySelector('footer button');
   if(footer&&session)footer.textContent=needsLegal?t('Аккаунт · подтвердить условия','Account · confirm terms'):t('Аккаунт · синхронизация','Account · sync');
  }
- function local(){const db=read(storageKey,null);if(!db||!Array.isArray(db.tasks)||!Array.isArray(db.habits)||!Array.isArray(db.projects))throw Error('missing_local_cache');return C.flatten(db)}
+ function local(){const db=read(storageKey,null);if(!db||!Array.isArray(db.tasks)||!Array.isArray(db.habits)||!Array.isArray(db.projects))throw Error('missing_local_cache');const records=C.flatten(db),nickname=profileFor(storageKey);if(nickname)records[nicknameRecord]={section:'settings',itemKey:nicknameItem,payload:{nickname},deleted:false};return records}
  function activeEditor(){return document.getElementById('setupHost')?.shadowRoot?.querySelector('dialog')?.open||document.getElementById('dialog')?.open||document.getElementById('accountDialog')?.open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)}
  function saveRemote(records){
   const prev=read(storageKey,C.empty()), data=C.reconstruct(records,prev);
   // Check planner data through the same structural validator as restore.
   if(typeof window.orbitaAccountValidate==='function'&&!window.orbitaAccountValidate(data))throw Error('invalid_cloud_data');
-  write(storageKey,data);
+  write(storageKey,data);storeProfile(storageKey,profileFromRow(records[nicknameRecord]));
   if(typeof window.orbitaAccountApply==='function')window.orbitaAccountApply(data);
  }
  async function sync(doPull=true){
@@ -135,11 +160,12 @@
  }
  function schedule(delay=1800){if(!session||needsLegal&&!cachedLegal()?.pending)return;clearTimeout(timer);timer=setTimeout(()=>{if(!document.hidden)sync(Date.now()-lastPull>300000)},Math.max(delay,cooldownUntil-Date.now()))}
  function logoutLocal(){sessionStorage.removeItem(authKey);localStorage.removeItem(authKey);location.reload()}
- async function enter(result,db,base,remember=false,legalRow=null,pending=null){
+ async function enter(result,db,base,remember=false,legalRow=null,pending=null,newNickname=undefined){
   if(!C.uid.test(result.userId)||typeof result.sessionToken!=='string')throw Error('invalid_session');
   const k=guestKey+'.account.'+result.userId;
   // Do not conceal or overwrite the previous local account cache.
-  if(db!==null){write(k,db);write(k+'.sync-base',base)}
+  if(db!==null){write(k,db);write(k+'.sync-base',base);storeProfile(k,profileFromRow(base?.[nicknameRecord]))}
+  if(newNickname!==undefined)storeProfile(k,newNickname);
   persistLegal(k,legalRow,pending);
   const identity=JSON.stringify({userId:result.userId,sessionToken:result.sessionToken});
   sessionStorage.setItem(authKey,identity);
@@ -154,12 +180,18 @@
   if(!enabled)return;
   if(document.getElementById('dialog')?.open)window.submitSheet?.();
   const d=document.getElementById('accountDialog');d.replaceChildren();
-  const heading=document.createElement('h2');heading.textContent=t('Аккаунт Орбиты','Orbita account');d.append(heading);
+  const currentNickname=session?profileFor(storageKey):'';
+  const heading=document.createElement('h2');heading.textContent=currentNickname?t('Аккаунт · ','Account · ')+currentNickname:t('Аккаунт Орбиты','Orbita account');d.append(heading);
   const close=document.createElement('button');close.type='button';close.textContent=t('Закрыть','Close');close.className='plain';close.onclick=()=>d.close();d.append(close);
   const note=document.createElement('p');note.setAttribute('role','status');d.append(note);
   const action=(ru,en,fn)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=t(ru,en);b.onclick=async()=>{if(inFlight)return;b.disabled=true;try{await fn()}catch(e){note.textContent=e.status===429?t('Лимит облака. Попробуй позже; локальные записи сохранены.','Cloud limit reached. Try later; local entries are safe.'):e.status===401?t('Неверный код или сессия истекла','Invalid code or expired session'):t('Не удалось выполнить. Локальные данные сохранены.','Could not complete. Local entries are safe.')}finally{b.disabled=false}};d.append(b);return b};
   if(session){
    note.textContent=status||t('Личные записи хранятся в отдельном профиле этого браузера. Выход не удаляет локальные копии.','Entries are stored in a separate browser profile. Signing out keeps local copies.');
+   const nickname=nicknameInput(d,currentNickname);
+   action('Сохранить имя / ник','Save name / nickname',async()=>{
+    const n=checkNickname(nickname,note);if(n===null)return;
+    storeProfile(storageKey,n);d.close();schedule(100);
+   });
    if(needsLegal||!validAcceptance(cachedLegal()?.payload)){
     const controls=legalControls(d);
     action('Подключить облачную синхронизацию','Enable cloud sync',async()=>{
@@ -219,8 +251,9 @@
     proceed.onclick=async()=>{if(!requireLegal(controls,message))return;proceed.disabled=true;try{await enter(result,data,records,keep,null,legalPayload())}catch{message.textContent=t('Не удалось сохранить вход. Попробуй снова.','Could not save sign-in. Try again.')}finally{proceed.disabled=false}};
     const cancel=document.createElement('button');cancel.type='button';cancel.className='plain';cancel.textContent=t('Остаться в локальном режиме','Stay in local mode');cancel.onclick=()=>d.close();d.append(cancel);
    });
-   const controls=legalControls(d);
+   const nickname=nicknameInput(d),controls=legalControls(d);
    action('Создать аккаунт из текущего планера','Create account from this planner',async()=>{
+    const n=checkNickname(nickname,note);if(n===null)return;
     if(!requireLegal(controls,note))return;
     if(!confirm(t('Скопировать текущие записи в облако? Локальная копия останется.','Copy current entries to the cloud? Your local copy remains.')))return;
     const accepted=legalPayload(),data=read(guestKey,C.empty()),result=await api('/auth/register',{},null);
@@ -228,7 +261,7 @@
     d.addEventListener('cancel',e=>e.preventDefault(),{once:true});
     const p=document.createElement('p');p.textContent=t('Сохрани этот секретный код в менеджере паролей. Он показывается один раз. Никому не передавай.','Save this secret code in a password manager. Shown once. Do not share it.');d.append(p);
     const code=document.createElement('textarea');code.readOnly=true;code.value=result.recoveryCode;d.append(code);
-    const b=document.createElement('button');b.textContent=t('Код сохранён — продолжить','Code saved — continue');b.onclick=async()=>{try{await enter(result,data,{},remember.checked,null,accepted)}catch{p.textContent=t('Не удалось сохранить вход. Секретный код позволяет восстановить доступ.','Could not save sign-in. Your secret code can recover access.')}};d.append(b);
+    const b=document.createElement('button');b.textContent=t('Код сохранён — продолжить','Code saved — continue');b.onclick=async()=>{try{await enter(result,data,{},remember.checked,null,accepted,n)}catch{p.textContent=t('Не удалось сохранить вход. Секретный код позволяет восстановить доступ.','Could not save sign-in. Your secret code can recover access.')}};d.append(b);
    });
   }
   if(!d.open)d.showModal();
