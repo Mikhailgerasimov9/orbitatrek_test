@@ -1,0 +1,76 @@
+name: Publish Orbita to Yandex Cloud
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: orbita-yandex-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate planner
+        run: |
+          set -euo pipefail
+          for f in *.js; do node --check "$f"; done
+          node --test tests/account-core.cjs
+      - name: Publish approved public files
+        env:
+          YC_SERVICE_ACCOUNT_ID: ajekhvtbnfsku14g6km2
+          BUCKET: www.orbitatrek.ru
+        run: |
+          set -euo pipefail
+          # OIDC restricted by Yandex to this repository's main branch.
+          jwt=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=orbita-publish" | jq -er .value)
+          printf '::add-mask::%s\n' "$jwt"
+          iam=$(curl --fail --silent --show-error https://auth.yandex.cloud/oauth/token \
+            --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
+            --data-urlencode 'requested_token_type=urn:ietf:params:oauth:token-type:access_token' \
+            --data-urlencode "audience=$YC_SERVICE_ACCOUNT_ID" \
+            --data-urlencode "subject_token=$jwt" \
+            --data-urlencode 'subject_token_type=urn:ietf:params:oauth:token-type:id_token' | jq -er .access_token)
+          printf '::add-mask::%s\n' "$iam"
+          unset jwt
+          # Explicit allowlist: never upload repository metadata, tests, credentials or user data.
+          # Add new public assets here when introducing them. Index goes last.
+          files=(account-config.js account-core.js account.js app.js en.js events.js guide.css guide.js icon.svg manifest.webmanifest orbita-180.png orbita-192.png orbita-512.png setup.js ski.webp star.webp style.css touch.png privacy.html terms.html consent.html legal.css legal-lang.js index.html)
+          for f in "${files[@]}"; do
+            test -f "$f" && test ! -L "$f"
+          done
+          for f in "${files[@]}"; do
+            case "$f" in
+              *.html) type='text/html; charset=utf-8' ;;
+              *.js) type='text/javascript; charset=utf-8' ;;
+              *.css) type='text/css; charset=utf-8' ;;
+              *.webmanifest) type='application/manifest+json' ;;
+              *.svg) type='image/svg+xml' ;;
+              *.png) type='image/png' ;;
+              *.webp) type='image/webp' ;;
+              *) exit 1 ;;
+            esac
+            curl --fail --silent --show-error --retry 2 --max-time 60 \
+              -X PUT -H "Authorization: Bearer $iam" \
+              -H "Content-Type: $type" -H 'Cache-Control: no-cache' \
+              --data-binary "@$f" "https://storage.yandexcloud.net/$BUCKET/$f" >/dev/null
+            printf 'Published %s\n' "$f"
+          done
+          unset iam
+          for f in "${files[@]}"; do
+            actual=$(curl --fail --silent --show-error --retry 2 --max-time 60 \
+              "https://storage.yandexcloud.net/$BUCKET/$f?verify=$GITHUB_SHA" | sha256sum | cut -d ' ' -f1)
+            expected=$(sha256sum "$f" | cut -d ' ' -f1)
+            if [ "$actual" != "$expected" ]; then echo "Verification failed: $f"; exit 1; fi
+          done
+          echo "Verified ${#files[@]} public files."
