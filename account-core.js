@@ -3,7 +3,7 @@
 (function(root){
  const sections=['tasks','projects','habits','days','weeks','wheel','goals','notes','settings'];
  const arrays=['tasks','projects','habits'], dicts=['days','weeks','wheel','goals','notes'];
- const prefs=['defaultsV6','habitAreaDefaultsV1','hideExamples','setupPending','order','hidden','still','auto','hiddenReviewDay'];
+ const prefs=['defaultsV6','habitAreaDefaultsV1','hideExamples','setupPending','order','hidden','still','auto','hiddenReviewDay','seen'];
  const uid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const date=/^\d{4}-\d{2}-\d{2}$/;
  const safeKey=/^[A-Za-z0-9._:-]{1,120}$/;
@@ -12,7 +12,7 @@
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
  const eq=(a,b)=>a===b||JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
  const key=(section,itemKey)=>section+'/'+itemKey;
- const empty=()=>({tasks:[],projects:[],habits:[],days:{},weeks:{},wheel:{},goals:{},notes:{},defaultsV6:true,habitAreaDefaultsV1:true,hideExamples:true,setupPending:false,order:['plans','mood'],hidden:['habits','goals','balance','projects','notes','compass','report','progress','events']});
+ const empty=()=>({tasks:[],projects:[],habits:[],days:{},weeks:{},wheel:{},goals:{},notes:{},defaultsV6:true,habitAreaDefaultsV1:true,hideExamples:true,setupPending:false,order:[],hidden:['events']});
  function checkKey(s,k){
   if(!sections.includes(s)||!safeKey.test(k)||['__proto__','constructor','prototype'].includes(k))throw Error('invalid_record_key');
   if(['tasks','projects'].includes(s)&&!uid.test(k))throw Error('invalid_id');

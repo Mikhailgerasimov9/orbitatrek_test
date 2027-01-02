@@ -33,14 +33,14 @@ const areas=['Работа','Семья','Здоровье','Развитие','
 const habits=['Спорт','Чтение','Рисование','Фильмы','Сериалы','Аниме','Игры','Новые места','Прогулка','Сон 8 часов']
 const nav=['Планер','Привычки','Ресурс','Баланс','Цели','Проекты','События'],navicons=['plan','habits','compass','balance','goals','projects','events'],periods=['Неделя','Месяц','Год']
 const defaultAreaHabits=()=>areas.map((name,area)=>({name,area,areaStarter:true,stock:null,id:id(),icon:['plan','family','gym','book','money','moon','friends','spark'][area],marks:{}}))
-function initial(base=today()){
- let tasks=['Обсудить планы с командой','Сходить на тренировку','Ужин с семьёй','Почитать перед сном','Прогулка в парке','Наметить цели на месяц','Встреча с друзьями','Нарисовать открытку','Вечер кино','Разобрать почту'].map((name,i)=>({name,id:id(),date:add(base,[0,0,0,0,1,1,2,3,4,-1][i]),area:[0,2,1,3,2,3,6,7,5,0][i],done:i===0||i===9,demo:true,kind:0}))
- return {defaultsV6:true,habitAreaDefaultsV1:true,tasks,projects:[],habits:defaultAreaHabits(),days:{},weeks:{},wheel:{},goals:{},notes:{}}
+function initial(){
+ return {defaultsV6:true,habitAreaDefaultsV1:true,tasks:[],projects:[],habits:[],days:{},weeks:{},wheel:{},goals:{},notes:{}}
 }
 let db,day=today(),tab=0,period=0,toastTimer,selectedArea=0,angle=0,filter=-1,habitView=0
 try{db=JSON.parse(localStorage.getItem(key))}catch{}
+const firstVisit=!db
 if(!db){
- db={...initial(),tasks:[],hideExamples:true,setupPending:!location.hash,order:['plans','mood'],hidden:['habits','goals','balance','projects','notes','compass','report','progress','events']}
+ db={...initial(),hideExamples:true,setupPending:false,order:[],hidden:['events']}
  save()
 }
 function save(){try{localStorage.setItem(key,JSON.stringify(db));window.OrbitaAccount?.schedule()}catch{alert('Не удалось сохранить данные. Проверь доступ к хранилищу браузера.')}}
@@ -191,7 +191,7 @@ function render(){
  let p=tab===0?period:tab===2?0:tab===4?2:1
  let title=[['Моя неделя','Мой месяц','Мой год'][period],'Привычки','Мой ресурс','Колесо баланса','Цели и ценности','Проекты','События'][tab]
  $('head').innerHTML=`<div class="brandGroup">${tab&&homeView?ib('prev','go(0)','Вернуться в планер','toPlanner'):''}<button class="logo" onclick="go(0)"><svg viewBox="0 0 56 48" width="50" height="44" aria-hidden="true"><g transform="rotate(-22 28 24)"><path d="M28 0 Q29 23 49 24 Q29 25 28 48 Q27 25 7 24 Q27 23 28 0"/><ellipse cx="28" cy="24" rx="28" ry="8" fill="none" stroke="black" stroke-width="2.8"/></g></svg>Орбита</button></div><nav>${arr(nav,(t,i)=>allowed(i)||tab===i?btn(ic(navicon(i))+t,`go(${i})`,i===tab?'here':''):'')}</nav><div class="tools">${ib('gear','settings()','Настройки')+btn(ic('plus')+'<span>Добавить</span>','quick()','primary','aria-label="Добавить"')}</div>`
- $('intro').innerHTML=`<h1 class="${title.length>12?'long':''}">${title}</h1>${tab===6?'':tab===5?`<div class="dates">${btn(ic('plus')+'Новый проект','project()','pill')}</div>`:`<div class="dates">${ib('prev','shift(-1)','Предыдущий период')+btn([range(day),md(day)+' '+year(day),year(day)+' год'][p],'chooseDate()','date')+ib('next','shift(1)','Вперёд')+btn('Сегодня','setDay(today())','pill')}</div>`}`
+ $('intro').innerHTML=`<h1 class="${title.length>12?'long':''}">${title}</h1>${tab===6?'':tab===5?`<div class="dates">${btn(ic('plus')+'Новый проект','project()','pill')}</div>`:`<div class="dates">${ib('prev','shift(-1)','Предыдущий период')+btn([range(day),md(day)+' '+year(day),year(day)+' год'][p],'chooseDate()','date')+ib('next','shift(1)','Вперёд')}</div>`}`
  el.innerHTML=[planner,habitPage,resource,balance,goals,projects,eventCard][tab]()
  if(tab===3)bindWheel()
  bindDial()
@@ -216,7 +216,7 @@ function task(k=null,kind=0,area=filter<0?0:filter,proj='',txt=''){
 }
 function removeTask(k){db.tasks=db.tasks.filter(t=>t.id!==k);commit('План удалён')}
 function toggle(k){let t=findTask(k);t.done=!t.done;commit()}
-function taskList(ts,empty='Пока нет планов',date=false){return ts.length?arr(ts,t=>`<div class="task ${t.done?'done':''}">${btn(t.done?ic('check',16):'',`toggle('${t.id}')`,'tick',`aria-label="Выполнено · ${html(taskName(t))}" aria-pressed="${t.done}"`)}${btn(`<span>${html(taskName(t))}</span>${date||t.proj?`<small>${[date?(t.kind?periods[t.kind-1]+' · ':'')+fmt(t.date):'',findProj(t.proj)?.name].filter(Boolean).map(html).join(' · ')}</small>`:''}`,`task('${t.id}')`,'tasktext')}${tag(t.area)}</div>`):`<p class="quiet">${empty}</p>`}
+function taskList(ts,empty='Пока нет планов',date=false){return ts.length?arr(ts,t=>`<div class="task ${t.done?'done':''}">${btn(t.done?ic('check',16):'',`toggle('${t.id}')`,'tick',`aria-label="Выполнено · ${html(taskName(t))}" aria-pressed="${t.done}"`)}${btn(`<span>${html(taskName(t))}</span>${date||t.proj?`<small>${[date?['День',...periods][t.kind]:'',findProj(t.proj)?.name].filter(Boolean).map(html).join(' · ')}</small>`:''}`,`task('${t.id}')`,'tasktext')}${tag(t.area)}</div>`):`<p class="quiet">${empty}</p>`}
 function dots(s){return `<i class="dots">${arr([...new Set(shownTasks().filter(t=>t.date===s&&!t.kind).map(t=>t.area))].slice(0,3),a=>`<i style="background:${colors[a]}"></i>`)}</i>`}
 function dayBar(s=day){
  return `<div class="daybar">${arr(weekdays,(t,i)=>{let d=add(mon(s),i);return btn(`<span>${t}</span><b>${D(d).getDate()}</b>${dots(d)}`,`setDay('${d}')`,d===s?'chosen':d===today()?'now':'',`aria-label="${fmt(d)}" aria-pressed="${d===s}"`)})}</div>`
@@ -241,15 +241,7 @@ function planner(){
  return homePage(plans,notes,ts,focus,dtitle)
 }
 function yearLinks(){return linkTitle('Цели и ценности',4)+`<p>${matrix().g.filter(Boolean).length} из 7 целей на ${year(day)} год</p>`+linkTitle('Проекты',5)}
-const shownTasks=()=>db.hideExamples?db.tasks.filter(t=>!t.demo):db.tasks
-function toggleExamples(on){
- db.hideExamples=!on
- if(on&&!db.tasks.some(t=>t.demo)){
- const items=initial(day).tasks.filter(x=>!db.tasks.some(t=>t.date===x.date&&t.name===x.name))
- db.tasks.push(...items)
- }
- save();render()
-}
+const shownTasks=()=>db.tasks.filter(t=>!t.demo)
 function project(k=null){
  let p=findProj(k)||{name:'',area:0}
  show(k?'Изменить проект':'Новый проект',input('Название',p.name,'Например, путешествие')+areaSelect(p.area)+`<label>Какой результат хочется получить?<textarea name="note" maxlength="1600">${html(p.note)}</textarea></label>`+(k?btn('Удалить проект',`deleteProject('${k}')`,'danger'):''),f=>{Object.assign(p,Object.fromEntries(f));p.area=+p.area;if(!k)db.projects.push({...p,id:id()});tab=5;commit('Проект сохранён')})
@@ -319,7 +311,7 @@ function sparkIcon(h){
 function habitCard(){
  const r=habitRanking(day).sort((a,b)=>a.i-b.i),n=total(day),editable=month(day)===month(today())
  return `<section class="card smallhab homeHabitCard">${linkTitle('Привычки',1)}
- <div class="homeHabitCompact"><div class="habitHomePlanet">${habitPlanet(day)}<div class="homeHabitReadout"><h3>${n}<span> / 30</span></h3><small>${md(day)}</small></div></div>
+ <div class="homeHabitCompact"><div class="habitHomePlanet">${habitPlanet(day)}<div class="homeHabitReadout"><h3>${n}</h3><small>${md(day)}</small></div></div>
  <div class="homeSparkSide"><div class="row homeSparkHead"><h3>Выбери свою искру</h3></div>
  <div class="homeSparkGrid">${arr(r.slice(0,8),({h,i,n})=>btn(sparkIcon(h)+`<span class="homeSparkName">${html(habitName(h))}</span><b>${n}</b>`,`habitChange(${i},1)`,'homeSpark '+(n?'hasMarks':''),`aria-label="Добавить отметку · ${html(habitName(h))}" data-habit-action="home-plus-${i}" ${!editable?'disabled':''}`))}</div>
  ${r.length===0?btn('Новая привычка','editHabit()','homeMoreHabits'):''}</div></div></section>`
@@ -339,7 +331,7 @@ function editHabit(i=-1){
 }
 function deleteHabit(i){show('Удалить привычку?',`<p>«${html(habitName(db.habits[i]))}» и все её отметки за прошлые месяцы будут удалены.</p>`,()=>{db.habits.splice(i,1);commit()},'Удалить')}
 
-const habitLevel=n=>Math.min(100,Math.max(0,n*100/30))
+const habitLevel=n=>100*n/(12+n)
 function habitPlanet(s,mini=false){
  const n=total(s),level=habitLevel(n)
  return `<div class="monthPlanet ${mini?'miniPlanet':''}" aria-hidden="true"><div class="planetHalo"></div><div class="planetOrb"><div class="planetLiquid" style="height:${level}%"><div class="liquidSheen"></div><div class="liquidSurface"></div></div><div class="planetVeil"></div></div><div class="planetOrbit orbitFirst"><i></i></div><div class="planetOrbit orbitSecond"><i></i></div><span class="planetGlint">✦</span></div>`
@@ -347,7 +339,7 @@ function habitPlanet(s,mini=false){
 function habitAreaPanel(s,r){
  const rows=habitAreas(db.habits.map(h=>count(h,s)),s),max=Math.max(1,...rows.map(x=>x.n)),fav=habitFavorites(r),n=total(s)
  return `<section class="card habitInsight"><div class="row"><h2>Итоги месяца</h2><small>${md(s)}</small></div>
- <div class="habitFavorite"><small>Чаще всего</small>${fav.length?`<strong>${fav.map(x=>html(habitName(x.h))).join(' · ')}</strong><span>${fav[0].n} ✦</span>`:'<strong>Пока нет отметок</strong>'}</div>
+ <div class="habitFavorite"><small>Любимая привычка</small>${fav.length?`<strong>${fav.map(x=>html(habitName(x.h))).join(' · ')}</strong><span>${fav[0].n} ✦</span>`:'<strong>Пока нет отметок</strong>'}</div>
  <h3>Привычки по сферам</h3>
  <div class="habitAreaList">${arr(rows,x=>`<div class="habitAreaRow"><i class="hicon" style="background:${colors[x.a]}">${sparkIcon({area:x.a})}</i><div><span>${x.name}</span><div class="habitAreaBar"><i style="width:${x.n*100/max}%;background:${colors[x.a]}"></i></div></div><b>${x.configured?x.n:'—'}</b></div>`)}</div>
  <small>Числа показывают отметки, а не качество сферы. Прочерк — нет привычек.</small>
@@ -383,7 +375,7 @@ function monthReport(){
 function habitPage(){
  const r=habitRanking(day),n=total(day),editable=month(day)===month(today())
  return `<div class="habitsLayout"><section class="card monthTracker"><div class="row habitMonthHead"><h2>Моя орбита · ${md(day)} ${year(day)}</h2>${segments(['Месяц','История'],habitView===1?1:0,i=>`habitView=${i};render()`)}</div>
- ${habitView===1?monthReport():`<div class="planetStage">${habitPlanet(day)}<div class="planetStats"><small>Отметок за месяц</small><div class="planetReadout"><strong>${n}</strong><span>/ 30</span></div><div class="planetProgress"><i style="width:${habitLevel(n)}%"></i></div><span>${n>=30?'Цель достигнута':'До полной орбиты: '+(30-n)}</span></div></div>
+ ${habitView===1?monthReport():`<div class="planetStage">${habitPlanet(day)}<div class="planetStats"><small>Отметок за месяц</small><div class="planetReadout"><strong>${n}</strong></div></div></div>
  <div class="row habitListHead"><h3>Выбери свою искру</h3>${btn(ic('plus')+'Добавить','editHabit()','primary')}</div>
  ${editable?'':'<p class="habitTapHint">Выбранный месяц доступен для просмотра.</p>'}
  <div class="habitTiles">${arr([...r].sort((a,b)=>a.i-b.i),x=>habitTile(x,editable))}</div>`}</section>
@@ -527,7 +519,16 @@ const metal=(key)=>`<defs><radialGradient id="${key}" cx="30%" cy="24%" r="74%">
 function movingBands(radii){
  return arr(radii,(r,i)=>`<g class="orbit o${i%4}" style="animation-delay:-${i*4+1}s"><path d="${arcPath(i*2+.4,i*2+1.25,r)}" stroke="#1b1c29" stroke-width="${i%2?2:3}" fill="none" stroke-linecap="round"/><circle cx="${200+r}" cy="200" r="4.3" fill="#171820"/></g>`)
 }
-function wheel(mini=false){
+let balanceCompare=false
+function habitWheelData(s){
+ const rows=habitAreas(db.habits.map(h=>count(h,s)),s).sort((a,b)=>a.a-b.a)
+ return {rows,total:sum(rows.map(x=>x.n)),scores:rows.map(x=>!x.configured&&!x.n?null:Math.min(10,1.25*x.n))}
+}
+function toggleBalanceCompare(n){
+ const y=scrollY
+ balanceCompare=!!n;render();window.scrollTo({top:y,left:0,behavior:'instant'})
+}
+function wheel(mini=false,comparison=null){
  const v=vals(),id=mini?'smallPlanet':'planet'
  return `<svg class="wheel" id="${mini?'mini':'wheel'}" viewBox="0 0 400 400" role="img" aria-label="Колесо баланса. ${v.filter(Boolean).length} из 8 сфер оценено">
  ${metal(id)}
@@ -546,24 +547,31 @@ function wheel(mini=false){
  })}
  ${arr(seq(10),i=>`<circle cx="200" cy="200" r="${29+i*14}" fill="none" stroke="#171822" stroke-width="${i===9?1.8:i===4?1.25:.9}" opacity="${i===9?1:.6}"/>`)}
  ${arr(seq(80),i=>`<path d="M200 45v${i%5?3:6}" transform="rotate(${i*4.5} 200 200)" stroke="#151821" stroke-width="1.1"/>`)}
+ ${comparison?arr(comparison.scores,(n,i)=>{
+ const r=15+14*n
+ return n>0?`<path class="habitWheelSector" d="M${point(i-.5,15)}L${point(i-.5,r)} A${r} ${r} 0 0 1 ${point(i+.5,r)} L${point(i+.5,15)}" fill="#6d9d97" fill-opacity=".20" stroke="#39766d" stroke-width="2.5" stroke-dasharray="4.5 3" stroke-linejoin="round" pointer-events="none"/>`:''
+ }):''}
  ${arr(v,(n,i)=>n?`<g transform="translate(${point(i,15+n*14)})"><circle r="5.6" fill="url(#${id})" stroke="#171822"/></g>`:'')}
  </g>
- ${movingBands([141,99,57])}
+ ${comparison?'':movingBands([141,99,57])}
  <g pointer-events="none">
- <path d="M52 309Q94 297 270 130C339 62 242 103 279 119S343 107 351 84" fill="none" stroke="#757ae6" stroke-width="1.4"/>
+ ${comparison?'':'<path d="M52 309Q94 297 270 130C339 62 242 103 279 119S343 107 351 84" fill="none" stroke="#757ae6" stroke-width="1.4"/>'}
  <circle cx="200" cy="200" r="16" stroke="#161620" stroke-width="1.5" fill="url(#${id})"/><path d="M200 188Q200 200 212 200Q200 200 200 212Q200 200 188 200Q200 200 200 188" fill="white"/>
  </g></svg>`
 }
 function balance(){
- const v=vals(),prev=db.wheel[month(moveMonth(day,-1))],i=selectedArea
+ const v=vals(),prev=db.wheel[month(moveMonth(day,-1))],i=selectedArea,comparison=balanceCompare?habitWheelData(day):null
  return `<div class="grid balanceGrid"><section class="card center dialCard balanceDial">
+ <div class="balanceMode">${segments(['Моя оценка','С привычками'],balanceCompare?1:0,n=>`toggleBalanceCompare(${n})`)}</div>
  <div class="rot">${ib('prev','rotate(1)','Предыдущая сфера')}<h2>${areas[i]} <span>${v[i]??'—'} / 10</span></h2>${ib('next','rotate(-1)','Следующая сфера')}</div>
- ${wheel()}
+ ${wheel(false,comparison)}
+ ${comparison?`<div class="wheelCompareKey"><span><i></i>Моя оценка</span><span><i></i>Активность привычек</span></div>
+ <div class="wheelCompareInfo">${comparison.total?`<strong>${comparison.total} · Отметки за месяц</strong><small>За каждую отметку в сфере — 1,25 балла. Восемь отметок заполняют сектор.</small>`:'<strong>Пока нет отметок</strong><small>Добавь отметки в привычках за этот месяц, чтобы увидеть сравнение.</small>'}</div>`:''}
  <div class="scale">${arr(seq(10),n=>btn(n+1,`rate(${i},${n+1})`,v[i]===n+1?'picked':'',`aria-pressed="${v[i]===n+1}" aria-label="${areas[i]} · ${n+1} из 10"`))}</div>
  <p>Поверни колесо и оцени, насколько тебя устраивает эта сфера, от 1 до 10.</p>
  ${resting()?'':btn(ic('plus',18)+'План на неделю',`task(null,1,${i})`,'primary')}
- </section><aside class="stack"><section class="card life"><div class="row"><h2>Сферы жизни</h2><small>${v.filter(Boolean).length} из 8</small></div>
- ${arr(areas,(a,k)=>`<div class="line ${i===k?'focusLine':''}">${btn(`<span>${a}</span><i><em style="width:${10*v[k]}%"></em></i>`,`selectArea(${k})`,'lifeArea')}${prev?.[k]?`<small>Было ${prev[k]}</small>`:''}<select aria-label="${a}" onchange="rate(${k},+this.value||null)">${option('','—',v[k])+arr(seq(10),n=>option(n+1,n+1,v[k]))}</select></div>`)}
+ </section><aside class="stack"><section class="card life ${comparison?'lifeCompare':''}"><div class="row"><h2>Сферы жизни</h2><small>${v.filter(Boolean).length} из 8</small></div>
+ ${arr(areas,(a,k)=>`<div class="line ${i===k?'focusLine':''}">${btn(`<span>${a}</span><i><em style="width:${10*v[k]}%"></em></i>${comparison?`<span class="habitWheelCount">${comparison.scores[k]==null?'Нет привычек':`<small>Отметки:</small> ${comparison.rows[k].n}`}</span><i class="habitCompareBar"><em style="width:${10*(comparison.scores[k]||0)}%"></em></i>`:''}`,`selectArea(${k})`,'lifeArea')}${!comparison&&prev?.[k]?`<small>Было ${prev[k]}</small>`:''}<select aria-label="${a}" onchange="rate(${k},+this.value||null)">${option('','—',v[k])+arr(seq(10),n=>option(n+1,n+1,v[k]))}</select></div>`)}
  </section><section class="card dialCard resultNote">${wheelSummary()}</section></aside></div>`
 }
 function rotate(n,from=angle){
@@ -752,7 +760,7 @@ function weekMeter(ts){
  return `<div class="weekMeter">${orbitMeter(done,ts.length,'week')}<div><h3>${['За неделю','За месяц','За год'][period]}</h3><span>${ts.length?'Выполнено '+done+' из '+ts.length:'Добавь дело, чтобы следить за прогрессом'}</span></div></div>`
 }
 function settings(){
- show('Настройки',`${prefs()}${window.OrbitaAccount?.display()||''}<p>${window.OrbitaAccount?.enabled?'Локальные записи сохраняются в этом браузере. При входе создаётся отдельный профиль с возможностью облачного сохранения. Скачай резервную копию перед очисткой данных.':'Орбита сохраняет записи только в этом браузере. На общем устройстве они видны всем, кто пользуется этим профилем. Скачай копию перед очисткой данных или сменой устройства.'}</p><label class="line">Анимация<input type="checkbox" ${db.still?'':'checked'} onchange="db.still=!this.checked;save();render()"></label>${btn('Скачать копию данных','backup()','choice')}<label class="choice file">Загрузить копию<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label>`)
+ show('Настройки',`${window.OrbitaAccount?.display()||''}${prefs()}<p>${window.OrbitaAccount?.enabled?'Локальные записи сохраняются в этом браузере. При входе создаётся отдельный профиль с возможностью облачного сохранения. Скачай резервную копию перед очисткой данных.':'Орбита сохраняет записи только в этом браузере. На общем устройстве они видны всем, кто пользуется этим профилем. Скачай копию перед очисткой данных или сменой устройства.'}</p><label class="line">Анимация<input type="checkbox" ${db.still?'':'checked'} onchange="db.still=!this.checked;save();render()"></label>${btn('Скачать копию данных','backup()','choice')}<label class="choice file">Загрузить копию<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label>`)
 }
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({orbita:1,data:db})],{type:'application/json'}));a.download='orbita-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 async function restore(file){
@@ -795,11 +803,11 @@ const order=()=>[...new Set([...(db.order||[]),...Object.keys(widgets)])].filter
 const visible=k=>!(db.hidden||[]).includes(k)
 const resting=(s=day)=>db.weeks[mon(s)]?.mode===2
 function allowed(i){
- return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects'),true][i]
+ return [true,visible('habits'),visible('compass')||visible('mood'),visible('balance'),visible('goals')&&!resting(),visible('projects'),visible('events')][i]
 }
 function quick(){
  const acts=['task()','task(null,1)','editHabit()','project()','go(4)','checkin()']
- const enabled=[true,!resting(),true,true,!resting(),true]
+ const enabled=[true,!resting(),allowed(1),allowed(5),allowed(4),allowed(2)]
  show('Добавить',arr(['Дело','Фокус недели','Привычка','Проект','Цель на год','Запись о состоянии'],(label,i)=>enabled[i]?btn(ic(['plan','goals','habits','projects','spark','resource'][i])+label,acts[i],'choice'):''))
 }
 function language(en){
@@ -808,6 +816,17 @@ function language(en){
  history.replaceState({...history.state,sheet:false},'')
  location.reload()
 }
+const reportTitles=['Итоги недели','Итоги месяца','Итоги года']
+function welcome(){
+ show('Добро пожаловать в Орбиту',`<div class="welcome">
+ <img src="star.webp" alt="">
+ <p>Планируй дела, отмечай привычки и следи за настроением. В итогах недели ты увидишь, что удалось сделать и что придавало сил.</p>
+ <div class="welcomeTip"><h3>${ic('layout',19)} Моя орбита</h3>
+ <p>Что сейчас важнее — работа, отдых или время с близкими? Выбери готовый режим и поставь на первое место то, что ценно для тебя. Менять блоки можно в любой момент.</p></div>
+ ${btn('Собрать свою Орбиту','customize()','primary')}
+ ${btn('Перейти к планеру','closeSheet()','plain')}
+ </div>`)
+}
 function revealPlans(){
  db.hidden=(db.hidden||[]).filter(k=>k!=='plans')
  db.order=['plans',...order().filter(k=>k!=='plans')]
@@ -815,16 +834,28 @@ function revealPlans(){
 }
 function prefs(){
  return `<div class="row"><h3>Язык</h3><div class="segments">${btn('RU','language(false)',english?'':'active')}${btn('English','language(true)',english?'active':'')}</div></div>
- ${btn(ic('layout')+'Настроить планер','orbitSetup.open()','choice')}${btn(ic('layout')+'Интерфейс','customize()','choice')}${btn(ic('stats')+'Статистика и PDF','report(0,day)','choice')}
- <label class="line">Показывать примеры дел<input type="checkbox" ${shownTasks().some(t=>t.demo)?'checked':''} onchange="toggleExamples(this.checked)"></label>
- <label class="line">Напоминать об итогах недели с пятницы<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
+ ${btn(ic('layout')+'Моя орбита','customize()','choice')}${btn(ic('stats')+'Статистика и PDF','report(0,day)','choice')}
+ ${btn(ic('spark')+'Знакомство с Орбитой','welcome()','choice')}
+ <label class="line">Показывать итоги прошлой недели<input type="checkbox" ${db.auto===false?'':'checked'} onchange="db.auto=this.checked;save();render()"></label>`
 }
 icons.layout='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 icons.stats='M5 19v-6m7 6V5m7 14V9'
 
+const orbitPresets=[
+ {name:'На каждый день',icon:'plan',keys:['plans','progress','mood','habits','compass','notes','report']},
+ {name:'Для работы',icon:'projects',keys:['plans','projects','progress','goals','notes','report']},
+ {name:'Для себя',icon:'heart',keys:['mood','compass','habits','balance','plans','progress','notes','report']}
+]
+function applyPreset(i){
+ const keys=orbitPresets[i].keys
+ db.hidden=Object.keys(widgets).filter(k=>!keys.includes(k))
+ db.order=[...keys,...db.hidden]
+ save();render();customize()
+}
 function customize(){
  const keys=order(),y=modal.querySelector('.prefsList')?modal.scrollTop:0
- show('Интерфейс',`<p>Потяни за точки, чтобы изменить порядок.</p>
+ show('Собери свою Орбиту',`<div class="layoutPresets">${arr(orbitPresets,(p,i)=>btn(ic(p.icon,22)+'<span>'+p.name+'</span>',`applyPreset(${i})`,'',`aria-pressed="${keys.filter(visible).join()===p.keys.join()}"`))}</div>
+ <p>Выбери режим и настрой его под себя. Тяни за точки, чтобы менять порядок блоков. Галочками можно скрыть или вернуть любой блок. Все записи сохранятся.</p>
  <div class="prefsList">${arr(keys,(k,i)=>`<div data-key="${k}"><input type="checkbox" aria-label="${widgets[k]}" ${visible(k)?'checked':''} onchange="layoutChange(${i},0)"><span>${widgets[k]}</span><button type="button" class="grip" aria-label="Переместить · ${widgets[k]}" aria-keyshortcuts="ArrowUp ArrowDown" onkeydown="moveByKey(event,${i})"><svg width="20" height="24" viewBox="0 0 20 24" fill="currentColor" aria-hidden="true">${arr(seq(6),j=>`<circle cx="${6+j%2*8}" cy="${4+Math.floor(j/2)*8}" r="2"/>`)}</svg></button></div>`)}</div>
  ${btn('Вернуть исходный вид','layoutChange(-1)','plain')}
  ${btn('Готово','closeSheet()','primary stickyBtn')}`)
@@ -833,7 +864,7 @@ function customize(){
 }
 function layoutChange(i,d){
  const keys=order(),k=keys[i]
- if(i<0){db.order=[];db.hidden=[]}
+ if(i<0){db.order=[];db.hidden=['events']}
  else if(!d)db.hidden=keys.filter(x=>x===k?visible(x):!visible(x))
  else{keys.splice(i,1);keys.splice(i+d,0,k);db.order=keys}
  save();render();customize()
@@ -857,7 +888,7 @@ function homePage(plans,notes,ts,focus,dtitle){
  if(db.order?.length?i%2===0:['plans','progress','notes','report'].includes(k))first.push(block)
  else second.push(block)
  })
- return `<div class="homeTools">${btn(ic('layout',16)+'Настроить планер','orbitSetup.open()','plain')}${btn(ic('stats',17)+'Отчёты',`report(${period},day)`,'plain')}</div>${!visible('plans')?btn(ic('plan',16)+'Показать планы','revealPlans()','plain'):''}${guide.weekEntry()}
+ return `<div class="homeTools">${btn(ic('layout',16)+'Моя орбита','customize()','plain')}${btn(ic('stats',17)+reportTitles[period],'report(period,day)','plain')}</div>${weeklyNotice()}${!visible('plans')?btn(ic('plan',16)+'Показать планы','revealPlans()','plain'):''}
  ${rest?relaxCard():''}<div class="grid dashboard ${!first.length||!second.length?'single':''}">${arr([first,second],a=>a.length?`<div class="stack">${a.join('')}</div>`:'')}</div>`
 }
 function relaxCard(){
@@ -869,7 +900,7 @@ function dialCard(home=false){
  return `<section class="card dialCard">${home?linkTitle('Мой ресурс',2):'<h2>Режим недели</h2>'}${compassDial(mode)}
  <h3 id="modeName">${modes[mode]}</h3><p id="modeDesc">${descs[mode]}</p>
  ${home?'':'<small>Потяни стрелку или выбери сектор</small>'}
- ${home?btn('Итоги недели',db.weeks[mon(day)]?.review?'weekResult(day)':'reflection()','pill'):''}</section>`
+ ${home?btn(db.weeks[mon(day)]?.review?'Мои ответы':'Подвести итоги',db.weeks[mon(day)]?.review?'weekResult(day)':'reflection()','pill'):''}</section>`
 }
 function setMode(i,turn){
  const old=document.querySelector('.needle'),pos=old?.getBoundingClientRect()
@@ -1094,8 +1125,17 @@ function summaryStats(c){
 }
 function statsCard(){
  const c=collect(period,day)
- return `<section class="card">${btn('Отчёты'+ic('next'),`report(${period},day)`,'linkTitle')}<p>${c.title}</p>${summaryStats(c)}</section>`
+ return `<section class="card">${btn(reportTitles[period]+ic('next'),`report(${period},day)`,'linkTitle')}<p>${c.title}</p>${summaryStats(c)}</section>`
 }
+function weeklyNotice(){
+ const s=mon(today()),prev=add(s,-7)
+ if(db.auto===false||db.seen===s||mon(day)!==s||period!==0||resting())return ''
+ const c=collect(0,prev)
+ if(!c.any)return ''
+ return `<div class="card notice row"><div>${btn(ic('stats')+'Прошлая неделя · '+range(prev),'seeLast()','plain')}<small>${c.energy.length?'Энергия · '+c.averages[0]+' / 10':'Посмотреть итоги'}</small></div>${ib('close','seen()','Закрыть')}</div>`
+}
+function seen(){db.seen=mon(today());save();render()}
+function seeLast(){seen();report(0,add(mon(today()),-7))}
 const advice=['Выдели вечер без поздних дел и оставь больше времени на сон.','Оставь в расписании свободное окно и перенеси одно необязательное дело.','Заранее выбери один простой вариант для повторяющихся решений.','Попробуй оставить паузу между встречами.','Запиши то, что беспокоит, и выбери одну вещь, на которую можешь повлиять.','Возьми паузу перед сложным разговором.','Попробуй разделить одно бытовое дело с близкими.','По возможности объедини поездки и оставь время на отдых.']
 function insights(c){
  if(c.kind===0&&c.reviews.length){
@@ -1138,7 +1178,7 @@ function reportRows(c){
  if(c.habitsCount){
  const ranked=db.habits.map((h,i)=>({h,n:c.marks[i]})).sort((a,b)=>b.n-a.n)
  const favorites=habitFavorites(ranked)
- put('Привычки',['Всего искорок · '+c.habitsCount,...(favorites.length?['Чаще всего · '+favorites.map(x=>habitName(x.h)).join(', ')]:[]),...ranked.map(x=>x.n&&habitName(x.h)+' · '+x.n)])
+ put('Привычки',['Всего отметок · '+c.habitsCount,...(favorites.length?['Любимая привычка · '+favorites.map(x=>habitName(x.h)).join(', ')]:[]),...ranked.map(x=>x.n&&habitName(x.h)+' · '+x.n)])
  put('Привычки по сферам',habitAreas(c.marks,c.b).filter(x=>x.configured||x.n).map(x=>x.name+' · '+x.n))
  }
  const wheels=Object.keys(db.wheel).filter(m=>m>=month(c.a)&&m<=month(c.b)&&c.kind!==0)
@@ -1154,7 +1194,7 @@ function moveReport(n){
 function report(k,s){
  const c=current=collect(k,s)
  const rows=reportRows(c)
- show('Статистика',`${segments(periods,k,i=>`report(${i},current.s)`)}
+ show(reportTitles[k],`${segments(periods,k,i=>`report(${i},current.s)`)}
  <div class="row periodRow">${ib('prev','moveReport(-1)','Предыдущий период')}<h3>${c.title}</h3>${ib('next','moveReport(1)','Вперёд')}</div>
  ${summaryStats(c)}${energyChart(c)}
  ${guide.stats(c.b>today()?today():c.b)}
@@ -1561,7 +1601,7 @@ homeView=history.state?.home||null
 if(history.state?.sheet)history.replaceState({...history.state,sheet:false},'')
 if(initialView)openView(tab,initialView,false)
 else {render();rememberView()}
-if(!tab&&db.setupPending&&typeof orbitSetup!=='undefined')orbitSetup.open(false)
+if(firstVisit&&!tab)welcome()
 }
 
 window.orbitaAccountValidate=d=>{try{return Array.isArray(d.tasks)&&Array.isArray(d.projects)&&Array.isArray(d.habits)&&['weeks','days','wheel','goals','notes'].every(k=>d[k]&&typeof d[k]==='object')&&validateExtra(d)&&d.tasks.every(t=>OrbitaAccountCore.uid.test(t.id)&&typeof t.name==='string'&&areas[t.area]&&[0,1,2,3].includes(t.kind)&&iso(D(t.date))===t.date)&&d.projects.every(p=>OrbitaAccountCore.uid.test(p.id)&&areas[p.area]&&typeof p.name==='string')&&d.habits.every(h=>OrbitaAccountCore.uid.test(h.id)&&Object.hasOwn(icons,h.icon)&&h.marks&&typeof h.name==='string')&&Object.values(d.wheel).every(v=>Array.isArray(v)&&v.length===8)&&Object.values(d.goals).every(m=>m.g.length===7&&m.v.length===7&&m.scores.length===7)}catch{return false}};

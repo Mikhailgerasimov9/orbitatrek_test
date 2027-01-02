@@ -176,15 +176,18 @@
   if(!enabled)return '';
   return '<button type="button" class="choice" onclick="OrbitaAccount.open()">'+(session?t('Аккаунт и синхронизация','Account and sync'):t('Войти / создать аккаунт','Sign in / create account'))+'</button><small data-orbita-account-status></small>';
  }
- function open(){
-  if(!enabled)return;
+ let actionBusy=false;
+ function open(create=false){
+  if(!enabled||actionBusy)return;
   if(document.getElementById('dialog')?.open)window.submitSheet?.();
   const d=document.getElementById('accountDialog');d.replaceChildren();
+  d.classList.toggle('accountPreview',!session);
+  d.oncancel=e=>{if(actionBusy)e.preventDefault()};
   const currentNickname=session?profileFor(storageKey):'';
-  const heading=document.createElement('h2');heading.textContent=currentNickname?t('Аккаунт · ','Account · ')+currentNickname:t('Аккаунт Орбиты','Orbita account');d.append(heading);
-  const close=document.createElement('button');close.type='button';close.textContent=t('Закрыть','Close');close.className='plain';close.onclick=()=>d.close();d.append(close);
+  const heading=document.createElement('h2');heading.textContent=currentNickname?t('Аккаунт · ','Account · ')+currentNickname:t('Аккаунт Орбиты','Orbita account');const head=document.createElement('div');head.className='row accountHead';head.append(heading);d.append(head);
+  const close=document.createElement('button');close.type='button';close.textContent=t('Закрыть','Close');close.className='plain';close.onclick=()=>{if(!actionBusy)d.close()};head.append(close);
   const note=document.createElement('p');note.setAttribute('role','status');d.append(note);
-  const action=(ru,en,fn)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=t(ru,en);b.onclick=async()=>{if(inFlight)return;b.disabled=true;try{await fn()}catch(e){note.textContent=e.status===429?t('Лимит облака. Попробуй позже; локальные записи сохранены.','Cloud limit reached. Try later; local entries are safe.'):e.status===401?t('Неверный код или сессия истекла','Invalid code or expired session'):t('Не удалось выполнить. Локальные данные сохранены.','Could not complete. Local entries are safe.')}finally{b.disabled=false}};d.append(b);return b};
+  const action=(ru,en,fn,primary=false)=>{const b=document.createElement('button');b.type='button';b.className=primary?'primary':'choice';b.textContent=t(ru,en);b.onclick=async()=>{if(inFlight||actionBusy)return;actionBusy=true;b.disabled=true;try{await fn()}catch(e){note.textContent=e.status===429?t('Лимит облака. Попробуй позже; локальные записи сохранены.','Cloud limit reached. Try later; local entries are safe.'):e.status===401?t('Неверный код или сессия истекла','Invalid code or expired session'):t('Не удалось выполнить. Локальные данные сохранены.','Could not complete. Local entries are safe.')}finally{actionBusy=false;b.disabled=false}};d.append(b);return b};
   if(session){
    note.textContent=status||t('Личные записи хранятся в отдельном профиле этого браузера. Выход не удаляет локальные копии.','Entries are stored in a separate browser profile. Signing out keeps local copies.');
    const nickname=nicknameInput(d,currentNickname);
@@ -231,8 +234,20 @@
    action('Выйти на этом устройстве','Sign out on this device',async()=>{await api('/auth/logout',{});logoutLocal()});
    action('Вернуться к локальному режиму (без удаления данных)','Return to local mode (keep entries)',async()=>logoutLocal());
   }else{
-   note.textContent=t('Без почты и телефона. Для входа на другом устройстве сохрани секретный код. Гостевой планер останется на этом устройстве.','No email or phone. Save the secret code to sign in on another device. Guest entries stay here.');
-   const input=document.createElement('input');input.type='password';input.autocomplete='off';input.placeholder=t('Секретный код','Secret code');d.append(input);
+   const mode=document.createElement('div');mode.className='segments accountModes';
+   for(const [isCreate,ru,en] of [[false,'Войти','Sign in'],[true,'Создать аккаунт','Create account']]){
+    const button=document.createElement('button');button.type='button';button.textContent=t(ru,en);
+    button.className=isCreate===create?'active':'';button.setAttribute('aria-pressed',String(isCreate===create));button.onclick=()=>open(isCreate);mode.append(button);
+   }
+   d.insertBefore(mode,note);
+   const intro=document.createElement('div');intro.className='accountIntro';
+   const symbol=document.createElement('div');symbol.className='accountSymbol';symbol.textContent=create?'✦':'◈';symbol.setAttribute('aria-hidden','true');intro.append(symbol);
+   const title=document.createElement('h3');title.textContent=create?t('Одна Орбита для всех устройств','One Orbita for all your devices'):t('Вернуться в свою Орбиту','Return to your Orbita');intro.append(title);
+   const desc=document.createElement('p');desc.textContent=create?t('После создания аккаунта ты получишь персональный код. Сохрани его, чтобы открывать свой планер на телефоне и компьютере.','Create an account to receive a personal code. Save it to open your planner on your phone and computer.'):t('Для входа понадобится персональный код. С ним ты сможешь продолжить планирование с другого устройства.','Use your personal code to continue planning on another device.');intro.append(desc);
+   d.insertBefore(intro,note);
+   note.textContent=t('Без почты и телефона. Гостевой планер останется на этом устройстве.','No email or phone. Guest entries stay here.');
+   if(!create){
+   const input=document.createElement('input');input.type='password';input.autocomplete='off';input.placeholder=t('Персональный код','Personal code');const codeLabel=document.createElement('label');codeLabel.textContent=t('Персональный код','Personal code');codeLabel.append(input);d.append(codeLabel);
    const rememberLabel=document.createElement('label'),remember=document.createElement('input');remember.type='checkbox';remember.style.width='auto';rememberLabel.append(remember,document.createTextNode(t(' Запомнить вход на личном устройстве',' Remember sign-in on this personal device')));d.append(rememberLabel);
    action('Войти','Sign in',async()=>{
     const result=await api('/auth/login',{recoveryCode:input.value.trim()},null);input.value='';
@@ -250,19 +265,23 @@
     const proceed=document.createElement('button');proceed.type='button';proceed.className='choice';proceed.textContent=t('Подтвердить и войти','Confirm and sign in');d.append(proceed);
     proceed.onclick=async()=>{if(!requireLegal(controls,message))return;proceed.disabled=true;try{await enter(result,data,records,keep,null,legalPayload())}catch{message.textContent=t('Не удалось сохранить вход. Попробуй снова.','Could not save sign-in. Try again.')}finally{proceed.disabled=false}};
     const cancel=document.createElement('button');cancel.type='button';cancel.className='plain';cancel.textContent=t('Остаться в локальном режиме','Stay in local mode');cancel.onclick=()=>d.close();d.append(cancel);
-   });
-   const nickname=nicknameInput(d),controls=legalControls(d);
-   action('Создать аккаунт из текущего планера','Create account from this planner',async()=>{
+   },true);
+   }else{
+   const nickname=nicknameInput(d);
+   const rememberLabel=document.createElement('label'),remember=document.createElement('input');remember.type='checkbox';remember.style.width='auto';rememberLabel.append(remember,document.createTextNode(t(' Запомнить вход на личном устройстве',' Remember sign-in on this personal device')));d.append(rememberLabel);
+   const controls=legalControls(d);
+   action('Получить персональный код','Get personal code',async()=>{
     const n=checkNickname(nickname,note);if(n===null)return;
     if(!requireLegal(controls,note))return;
     if(!confirm(t('Скопировать текущие записи в облако? Локальная копия останется.','Copy current entries to the cloud? Your local copy remains.')))return;
     const accepted=legalPayload(),data=read(guestKey,C.empty()),result=await api('/auth/register',{},null);
-    d.replaceChildren();
+    d.replaceChildren();d.classList.remove('accountPreview');
     d.addEventListener('cancel',e=>e.preventDefault(),{once:true});
     const p=document.createElement('p');p.textContent=t('Сохрани этот секретный код в менеджере паролей. Он показывается один раз. Никому не передавай.','Save this secret code in a password manager. Shown once. Do not share it.');d.append(p);
     const code=document.createElement('textarea');code.readOnly=true;code.value=result.recoveryCode;d.append(code);
     const b=document.createElement('button');b.textContent=t('Код сохранён — продолжить','Code saved — continue');b.onclick=async()=>{try{await enter(result,data,{},remember.checked,null,accepted,n)}catch{p.textContent=t('Не удалось сохранить вход. Секретный код позволяет восстановить доступ.','Could not save sign-in. Your secret code can recover access.')}};d.append(b);
-   });
+   },true);
+   }
   }
   if(!d.open)d.showModal();
  }
